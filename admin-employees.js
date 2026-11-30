@@ -163,12 +163,12 @@ async function syncEmployees(manual){
 // ── login / session ──
 async function doLogin(){
   const u = ($('user-input').value||'').trim(); const p = $('pass-input').value;
-  const btn = document.querySelector('.btn-login'); const label = btn.textContent;
-  btn.disabled = true; btn.textContent = 'جاري التحقق...'; $('login-err').textContent = '';
+  const btn = document.querySelector('#login .sh-btn-primary') || document.querySelector('#login button'); const label = btn ? btn.textContent : '';
+  if(btn){ btn.disabled = true; btn.textContent = 'جاري التحقق...'; } $('login-err').textContent = '';
   try{ const remote = await fetchEmployeesRemote(); if(remote.length) ss(EMP_KEY, sortEmps(remote)); }catch(e){ console.warn('login: using local employees', e); }
   const emp = findEmployee(u);
   const ok = !!emp && await checkPassword(emp, p);
-  btn.disabled = false; btn.textContent = label;
+  if(btn){ btn.disabled = false; btn.textContent = label; }
   if(!ok){ $('login-err').style.color=''; $('login-err').textContent='اسم المستخدم أو كلمة المرور غير صحيحة'; $('pass-input').value=''; return; }
   if(emp.status==='suspended'){ $('login-err').style.color=''; $('login-err').textContent='هذا الحساب موقوف — راجع الإدارة'; return; }
   if(!emp.passHash && emp.password){ await setPassword(emp, p); pushEmployee(emp).catch(e=>console.warn('pass migrate', e)); }
