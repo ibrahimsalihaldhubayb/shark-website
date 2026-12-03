@@ -13,7 +13,7 @@
   function st(u){ return COL[u&&u.status]?u.status:'available'; }
   /* ألوان استخدام الأرض (مثل لوحة المخطط) */
   var USE={res:{fill:'#f1e78a',line:'#c8bb52',label:'سكني'},mix:{fill:'#f6b69e',line:'#d48b6f',label:'سكني تجاري'},com:{fill:'#e8452e',line:'#b3301c',label:'تجاري'}};
-  var MIX_AV={fill:'#f4a9c4',line:'#c9739a',label:'متاحة — سكني تجاري'}, COM_AV={fill:'#d64d86',line:'#9b2c5c',label:'متاحة — تجاري'};
+  var MIX_AV={fill:'#d9488a',line:'#9c2460',label:'متاحة — سكني تجاري'}, COM_AV={fill:'#9e1453',line:'#6a0b36',label:'متاحة — تجاري'};
   function useOf(u){ var t=(u&&(u.use||u.type))||''; if(t==='com'||/^تجار/.test(t)) return 'com'; if(t==='mix'||/مختلط|سكني تجاري/.test(t)) return 'mix'; return 'res'; }
   function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 
@@ -243,6 +243,48 @@
     o.push('</svg>'); return o.join('');
   }
 
+
+  /* رسمة مدرسة من الأعلى: مبنى على شكل حرف L، ملعب، ساحة، أشجار */
+  function schoolSVG(w,h,girls,seed){
+    var S=Math.max(2,Math.min(10,1300/Math.max(w,h))), W=Math.round(w*S), H=Math.round(h*S), R=rnd(seed+31), o=[];
+    var roof=girls?'#d8c4e6':'#c9d6ec', roofL=girls?'#9f82b8':'#7d93bd', acc=girls?'#b77fd0':'#4f7fc8';
+    o.push('<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'">');
+    o.push('<defs><pattern id="pv" width="'+(3*S)+'" height="'+(3*S)+'" patternUnits="userSpaceOnUse"><rect width="'+(3*S)+'" height="'+(3*S)+'" fill="#eee6d6"/><rect width="'+(1.5*S)+'" height="'+(1.5*S)+'" fill="#e4dac6"/></pattern>'
+      +'<radialGradient id="tr" cx="40%" cy="35%" r="65%"><stop offset="0" stop-color="#a6db80"/><stop offset=".6" stop-color="#58a23f"/><stop offset="1" stop-color="#2f6e25"/></radialGradient></defs>');
+    o.push('<rect width="'+W+'" height="'+H+'" fill="url(#pv)" stroke="#8d8370" stroke-width="'+(.8*S)+'"/>');
+    var bw=W*.32, bh=H*.86, bx=W*.06, by=H*.07;
+    o.push('<rect x="'+(bx+.8*S)+'" y="'+(by+1*S)+'" width="'+bw+'" height="'+bh+'" fill="rgba(0,0,0,.2)"/><rect x="'+bx+'" y="'+by+'" width="'+bw+'" height="'+bh+'" fill="'+roof+'" stroke="'+roofL+'" stroke-width="'+(.5*S)+'"/>');
+    o.push('<rect x="'+(bx+.8*S)+'" y="'+(by+1*S)+'" width="'+(W*.52)+'" height="'+(H*.24)+'" fill="rgba(0,0,0,.2)"/><rect x="'+bx+'" y="'+by+'" width="'+(W*.52)+'" height="'+(H*.24)+'" fill="'+roof+'" stroke="'+roofL+'" stroke-width="'+(.5*S)+'"/>');
+    for(var i=1;i<8;i++) o.push('<line x1="'+(bx+bw*.15)+'" y1="'+(by+bh*i/8)+'" x2="'+(bx+bw*.85)+'" y2="'+(by+bh*i/8)+'" stroke="'+roofL+'" stroke-opacity=".45" stroke-width="'+(.25*S)+'"/>');
+    for(var j=0;j<4;j++) o.push('<rect x="'+(bx+bw*.25+j*bw*.14)+'" y="'+(by+H*.08)+'" width="'+(bw*.08)+'" height="'+(H*.08)+'" fill="#f4f4f4" stroke="'+roofL+'" stroke-width="'+(.15*S)+'"/>');
+    var fx=W*.46, fy=H*.38, fw=W*.48, fh=H*.5;
+    o.push('<rect x="'+fx+'" y="'+fy+'" width="'+fw+'" height="'+fh+'" rx="'+(1*S)+'" fill="#5fae4b" stroke="#fff" stroke-width="'+(.5*S)+'"/>');
+    o.push('<rect x="'+(fx+fw*.08)+'" y="'+(fy+fh*.1)+'" width="'+(fw*.84)+'" height="'+(fh*.8)+'" fill="none" stroke="#fff" stroke-width="'+(.35*S)+'"/>');
+    o.push('<line x1="'+(fx+fw/2)+'" y1="'+(fy+fh*.1)+'" x2="'+(fx+fw/2)+'" y2="'+(fy+fh*.9)+'" stroke="#fff" stroke-width="'+(.35*S)+'"/><circle cx="'+(fx+fw/2)+'" cy="'+(fy+fh/2)+'" r="'+(Math.min(fw,fh)*.14)+'" fill="none" stroke="#fff" stroke-width="'+(.35*S)+'"/>');
+    var cx=W*.7, cy=H*.2; o.push('<circle cx="'+cx+'" cy="'+cy+'" r="'+(Math.min(W,H)*.06)+'" fill="'+acc+'" stroke="#fff" stroke-width="'+(.4*S)+'"/>');
+    for(var t=0;t<Math.max(4,Math.round((w+h)/8));t++){ var side=R(), x,y; if(side<.5){ x=fx+R()*fw; y=(R()<.5?fy-2.2*S:fy+fh+2.2*S); } else { x=(R()<.5?fx-2.2*S:fx+fw+2.2*S); y=fy+R()*fh; }
+      if(x<0||y<0||x>W||y>H) continue; var r=(1.1+R()*.8)*S; o.push('<circle cx="'+(x+r*.25)+'" cy="'+(y+r*.3)+'" r="'+r+'" fill="rgba(0,0,0,.2)"/><circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="url(#tr)"/>'); }
+    o.push('</svg>'); return o.join('');
+  }
+  /* رسمة مركز صحي من الأعلى: مبنى بعلامة طبية، مدخل إسعاف، مواقف، أشجار */
+  function healthSVG(w,h){
+    var S=Math.max(2,Math.min(10,1300/Math.max(w,h))), W=Math.round(w*S), H=Math.round(h*S), o=[];
+    o.push('<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'">');
+    o.push('<defs><radialGradient id="tr" cx="40%" cy="35%" r="65%"><stop offset="0" stop-color="#a6db80"/><stop offset=".6" stop-color="#58a23f"/><stop offset="1" stop-color="#2f6e25"/></radialGradient></defs>');
+    o.push('<rect width="'+W+'" height="'+H+'" fill="#e9eef0" stroke="#8fa3ad" stroke-width="'+(.8*S)+'"/>');
+    var px=W*.06, pw=W*.88, py=H*.74, ph=H*.2; o.push('<rect x="'+px+'" y="'+py+'" width="'+pw+'" height="'+ph+'" fill="#8d9296"/>');
+    for(var i=1;i<10;i++) o.push('<line x1="'+(px+pw*i/10)+'" y1="'+py+'" x2="'+(px+pw*i/10)+'" y2="'+(py+ph*.55)+'" stroke="#fff" stroke-width="'+(.2*S)+'"/>');
+    var bx=W*.12, by=H*.1, bw=W*.76, bh=H*.56;
+    o.push('<rect x="'+(bx+1*S)+'" y="'+(by+1.2*S)+'" width="'+bw+'" height="'+bh+'" rx="'+(.8*S)+'" fill="rgba(0,0,0,.22)"/><rect x="'+bx+'" y="'+by+'" width="'+bw+'" height="'+bh+'" rx="'+(.8*S)+'" fill="#ffffff" stroke="#9fb6c1" stroke-width="'+(.5*S)+'"/>');
+    o.push('<rect x="'+(bx+bw*.06)+'" y="'+(by+bh*.08)+'" width="'+(bw*.88)+'" height="'+(bh*.84)+'" rx="'+(.6*S)+'" fill="#eaf6f6" stroke="#c7dfe1" stroke-width="'+(.3*S)+'"/>');
+    var cx=bx+bw/2, cy=by+bh/2, c=Math.min(bw,bh)*.34, t=c*.34;
+    o.push('<circle cx="'+cx+'" cy="'+cy+'" r="'+(c*.78)+'" fill="#ffffff" stroke="#d9534f" stroke-width="'+(.4*S)+'"/>');
+    o.push('<rect x="'+(cx-t/2)+'" y="'+(cy-c/2)+'" width="'+t+'" height="'+c+'" fill="#e04848"/><rect x="'+(cx-c/2)+'" y="'+(cy-t/2)+'" width="'+c+'" height="'+t+'" fill="#e04848"/>');
+    o.push('<rect x="'+(bx+bw*.78)+'" y="'+(by+bh)+'" width="'+(bw*.16)+'" height="'+(H*.05)+'" fill="#f2c94c"/>');
+    [[.05,.08],[.95,.08],[.05,.62],[.95,.62]].forEach(function(q){ var x=W*q[0], y=H*q[1], r=Math.max(1.1*S,Math.min(W,H)*.04); o.push('<circle cx="'+(x+r*.25)+'" cy="'+(y+r*.3)+'" r="'+r+'" fill="rgba(0,0,0,.2)"/><circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="url(#tr)"/>'); });
+    o.push('</svg>'); return o.join('');
+  }
+
   /**
    * يرسم قطع مشروع على الخريطة.
    * opts: onClick(u,layer), planUrl, planOpacity, labelZoom, minZoom
@@ -336,10 +378,10 @@
     /* صور الحدائق والمساجد: رسمة بمقاس المضلع واتجاهه */
     var imgG=L.layerGroup();
     feats.forEach(function(x,idx){
-      if(x.f.t!=='garden'&&x.f.t!=='mosque') return;
+      if(['garden','mosque','school','health'].indexOf(x.f.t)<0) return;
       var g=x.f.g, ll=[]; for(var i=0;i+1<g.length;i+=2) ll.push([Number(g[i]),Number(g[i+1])]);
       var r=obb(ll); if(!r||r.w<4||r.h<4) return;
-      var svg=x.f.t==='garden'?gardenSVG(r.w,r.h,idx+1):mosqueSVG(r.w,r.h,x.f.n==='جامع');
+      var svg=x.f.t==='garden'?gardenSVG(r.w,r.h,idx+1):x.f.t==='mosque'?mosqueSVG(r.w,r.h,x.f.n==='جامع'):x.f.t==='school'?schoolSVG(r.w,r.h,/بنات/.test(x.f.n||''),idx+1):healthSVG(r.w,r.h);
       imgG.addLayer(RotatedImage('data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg),{tl:r.tl,tr:r.tr,bl:r.bl},{pane:'sharkFeatImg',zIndex:392,opacity:1}));
     });
     var streets=p.streets||[];
@@ -363,10 +405,10 @@
       var fs=z>=18.5?14:z>=17.5?12:z>=16.5?10.5:9;
       if(z>=15.5) feats.forEach(function(x){
         var txt=featText(x.f);
-        if(!txt||(x.f.t==='parking'&&z<18.5)||(x.f.t==='mosque'&&z<16.5)||!b.contains(x.c)) return;
+        if(!txt||(x.f.t==='parking'&&z<18.5)||(['mosque','school','health'].indexOf(x.f.t)>=0&&z<16.5)||!b.contains(x.c)) return;
         var light=false;
         fLbl.addLayer(L.marker(x.c,{interactive:false,keyboard:false,icon:L.divIcon({className:'feat-lbl'+(light?' lt':''),iconSize:null,
-          html:'<div style="--fs:'+fs+'px'+(x.f.t==='mosque'?';transform:translate(-50%,45%);background:rgba(255,255,255,.92);color:#3b2a16;padding:1px 8px;border-radius:10px;box-shadow:0 1px 3px rgba(0,0,0,.25)':'')+'">'+(x.f.t==='mosque'?txt.replace('<br>',' '):txt)+'</div>'})}));
+          html:'<div style="--fs:'+fs+'px'+(['mosque','school','health'].indexOf(x.f.t)>=0?';transform:translate(-50%,'+(x.f.t==='mosque'?'45%':x.f.t==='health'?'110%':'-50%')+');background:rgba(255,255,255,.92);color:#3b2a16;padding:1px 8px;border-radius:10px;box-shadow:0 1px 3px rgba(0,0,0,.25)':'')+'">'+(['mosque','school','health'].indexOf(x.f.t)>=0?txt.replace('<br>',' '):txt)+'</div>'})}));
       });
       if(z>=15.5&&blocks.length){
         var bs=z>=18?34:z>=17?28:z>=16?22:18, AR='٠١٢٣٤٥٦٧٨٩';
