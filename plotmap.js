@@ -13,7 +13,7 @@
   function st(u){ return COL[u&&u.status]?u.status:'available'; }
   /* ألوان استخدام الأرض (مثل لوحة المخطط) */
   var USE={res:{fill:'#f1e78a',line:'#c8bb52',label:'سكني'},mix:{fill:'#f6b69e',line:'#d48b6f',label:'سكني تجاري'},com:{fill:'#e8452e',line:'#b3301c',label:'تجاري'}};
-  var MIX_AV={fill:'#d9488a',line:'#9c2460',label:'متاحة — سكني تجاري'}, COM_AV={fill:'#9e1453',line:'#6a0b36',label:'متاحة — تجاري'};
+  var MIX_AV={fill:'#d4a20f',line:'#9a7406',label:'متاحة — سكني تجاري'}, COM_AV={fill:'#b88600',line:'#7d5b00',label:'متاحة — تجاري'};
   function useOf(u){ var t=(u&&(u.use||u.type))||''; if(t==='com'||/^تجار/.test(t)) return 'com'; if(t==='mix'||/مختلط|سكني تجاري/.test(t)) return 'mix'; return 'res'; }
   function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 
