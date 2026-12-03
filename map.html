@@ -80,9 +80,9 @@ button,input{font-family:'Cairo',sans-serif}
 .me-dot{width:16px;height:16px;border-radius:50%;background:#2563eb;border:3px solid #fff;box-shadow:0 0 0 6px rgba(37,99,235,.2)}
 
 /* ── LEGEND & FABS ── */
-#legend{position:fixed;right:12px;bottom:calc(22px + env(safe-area-inset-bottom));z-index:1500;display:none;flex-direction:column;gap:6px;align-items:flex-end}
+#legend{position:fixed;right:12px;bottom:calc(22px + env(safe-area-inset-bottom));z-index:1500;display:none;flex-direction:column;gap:4px;align-items:flex-end}
 #legend.on{display:flex}
-.lg{display:flex;align-items:center;gap:8px;background:#fff;border-radius:12px;padding:5px 12px;font-size:12px;font-weight:700;box-shadow:0 1px 6px rgba(0,0,0,.12)}
+.lg{display:flex;align-items:center;gap:7px;background:#fff;border-radius:11px;padding:3px 10px;font-size:11px;font-weight:700;box-shadow:0 1px 6px rgba(0,0,0,.12)}
 .lg i{width:10px;height:10px;border-radius:50%}
 .lg-seg{display:flex;background:#fff;border-radius:12px;padding:3px;box-shadow:0 1px 6px rgba(0,0,0,.12)}
 .lg-seg button{border:none;background:none;padding:5px 10px;border-radius:9px;font:inherit;font-size:11.5px;font-weight:800;color:#6b665f;cursor:pointer}
@@ -376,7 +376,7 @@ body.list #fabs,body.list #legend{display:none!important}
 
   var _colorBy='status', _lgOpen=true;
   window.toggleLegend=function(){ _lgOpen=!_lgOpen; renderLegend(); };
-  var LG_STATUS=[['var(--av)','متاحة للبيع'],['var(--rs)','محجوزة'],['var(--sd)','مباعة']];
+  var LG_STATUS=[['var(--av)','متاحة سكني'],['#d9488a','متاحة سكني تجاري'],['#9e1453','متاحة تجاري'],['var(--rs)','محجوزة'],['var(--sd)','مباعة']];
   var LG_USE=[['#f1e78a','سكني'],['#f6b69e','سكني تجاري'],['#e8452e','تجاري'],['#a5896a','مساجد'],['#2f5d24','حدائق'],['#8191cc','مرافق تعليمية'],['#4b74c4','مرافق حكومية'],['#5bbde9','تجميع سيول']];
   function renderLegend(){
     var it=_colorBy==='use'?LG_USE:LG_STATUS;
@@ -462,7 +462,7 @@ body.list #fabs,body.list #legend{display:none!important}
     var K=SP.kind(p), st=PM.status(u), C=SP.STATUS[st], D=PM.dims(p,u,p.units||[]);
     var area=SP.num(u.area)||(D?Math.round(D.area):0), ppm=(SP.num(u.price)&&area)?Math.round(SP.num(u.price)/area):0;
     var wd=D&&D.edges.length===4?PM.fmtLen(Math.min(D.edges[0].len,D.edges[1].len))+' × '+PM.fmtLen(Math.max(D.edges[0].len,D.edges[1].len)):'';
-    var cells=[['المساحة',area?SP.fmtNum(area)+' م²':''],['الأبعاد',wd],['الواجهات',D&&!D.large?(D.streets===1?'شارع واحد':D.streets===2?'زاوية (شارعين)':D.streets>2?D.streets+' شوارع':'—'):''],['البلوك',u.block],['عرض الشارع',u.street?u.street+' م':''],['الواجهة',u.facing],['الاستخدام',u.type],['سعر المتر',ppm&&st==='available'?ppm.toLocaleString('ar-SA')+' ريال':'']].filter(function(c){return c[1];});
+    var cells=[['المساحة',area?SP.fmtNum(area)+' م²':''],['الأبعاد',wd],['الواجهات',D&&!D.large?(D.streets===1?'شارع واحد':D.streets===2?'زاوية (شارعين)':D.streets>2?D.streets+' شوارع':'—'):''],['البلوك',u.block],['عرض الشارع',u.street?u.street+' م':''],['الواجهة',u.facing],['الاستخدام',u.type||(u.use?PM.USE[PM.useOf(u)].label:'')],['سعر المتر',ppm&&st==='available'?ppm.toLocaleString('ar-SA')+' ريال':'']].filter(function(c){return c[1];});
     var href='project.html?id='+encodeURIComponent(p.id)+'&unit='+encodeURIComponent(u.id);
     $('sheet-body').innerHTML='<div class="ps-head">'+logoBox(p,'ps-logo')
       +'<div style="flex:1;min-width:0"><div class="tag">'+esc(p.name)+'</div><div class="ps-no">'+esc(K.unit)+' '+esc(u.no)+'</div></div>'
