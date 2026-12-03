@@ -1001,7 +1001,25 @@ function esc(s){ return (s||'').replace(/'/g,"\\'"); } // ═══════�
 // ══════════════════════════════════════════════
 // Employees, login, permissions and profile live in admin-employees.js
 function doLogout(){ sessionStorage.removeItem(SESSION_KEY); sessionStorage.removeItem('shark_user'); location.reload(); }
-function resetPass(){ localStorage.removeItem(PASS_KEY); $('login-err').style.color='#10b981'; $('login-err').textContent='تم الإعادة — كلمة المرور: shark2024'; }
+async function resetPass(){
+  localStorage.removeItem(PASS_KEY);
+  localStorage.removeItem('shark_employees');
+  $('login-err').style.color='#10b981';
+  $('login-err').textContent='جاري إعادة التعيين...';
+  try{
+    if(!_db) initFirebase();
+    const snap = await _db.collection('employees').get();
+    const batch = _db.batch();
+    snap.docs.forEach(doc=>{
+      batch.update(doc.ref, {passHash: firebase.firestore.FieldValue.delete(), password: DEFAULT_PASS, status:'active'});
+    });
+    if(snap.docs.length) await batch.commit();
+    $('login-err').textContent = 'تم الإعادة ✓ — ادخل بكلمة المرور: ' + DEFAULT_PASS;
+  }catch(e){
+    console.warn('resetPass remote', e);
+    $('login-err').textContent = 'تم الإعادة المحلية — ادخل بكلمة المرور: ' + DEFAULT_PASS;
+  }
+}
 // ══════════════════════════════════════════════
 // INIT
 // ══════════════════════════════════════════════
