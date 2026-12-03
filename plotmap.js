@@ -308,7 +308,7 @@
     var c=corners(p);
     if(opts.planUrl&&c){ overlay=RotatedImage(opts.planUrl,c,{opacity:opts.planOpacity==null?.55:opts.planOpacity}); }
 
-    var GT=(opts.theme||p.theme||window.SHARK_THEME)==='green';
+    var GT=(opts.theme||p.theme||window.SHARK_THEME||'green')==='green';
     var _mode=opts.colorBy||'status';
     function styleOf(u,dim,sel){
       if(_mode==='use'){

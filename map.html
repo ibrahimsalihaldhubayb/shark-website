@@ -376,7 +376,7 @@ body.list #fabs,body.list #legend{display:none!important}
 
   var _colorBy='status', _lgOpen=true;
   window.toggleLegend=function(){ _lgOpen=!_lgOpen; renderLegend(); };
-  var LG_STATUS=[['var(--av)','متاحة سكني'],['#d4a20f','متاحة سكني تجاري'],['#b88600','متاحة تجاري'],['var(--rs)','محجوزة'],['var(--sd)','مباعة']];
+  var LG_STATUS=[['#f1e8cf;border:1px solid #c9bd99','متاحة سكني'],['#8a7550','متاحة تجاري'],['#b9c2bc','محجوزة'],['#4f6b61','مباعة']];
   var LG_USE=[['#f1e78a','سكني'],['#f6b69e','سكني تجاري'],['#e8452e','تجاري'],['#a5896a','مساجد'],['#2f5d24','حدائق'],['#8191cc','مرافق تعليمية'],['#4b74c4','مرافق حكومية'],['#5bbde9','تجميع سيول']];
   function renderLegend(){
     var it=_colorBy==='use'?LG_USE:LG_STATUS;
