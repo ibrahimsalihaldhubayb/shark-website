@@ -285,6 +285,18 @@
     o.push('</svg>'); return o.join('');
   }
 
+
+  var GSV='<svg width="SZ" height="SZ" viewBox="0 0 24 24" fill="none" stroke="#2a3d35" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">';
+  var GICON={
+    mosque:GSV+'<path d="M4 21V11M20 21V11M4 11l1-2 1 2M18 11l1-2 1 2"/><path d="M7 21v-6a5 5 0 0 1 10 0v6"/><path d="M12 7.5V5"/><path d="M2 21h20M10 21v-3a2 2 0 0 1 4 0v3"/></svg>',
+    school:GSV+'<path d="M3 21h18M5 21V10l7-4 7 4v11"/><path d="M12 3v3M9 21v-5h6v5M8 12h2M14 12h2"/></svg>',
+    health:GSV+'<rect x="4" y="5" width="16" height="16" rx="2"/><path d="M12 9v8M8 13h8"/></svg>',
+    public:GSV+'<path d="M3 21h18M4 10h16L12 4zM6 10v9M10 10v9M14 10v9M18 10v9"/></svg>',
+    garden:GSV+'<path d="M12 22v-7"/><path d="M12 15a5 5 0 1 0-4.6-7A4 4 0 0 0 12 15z"/><path d="M4 22h16M17 15v7M15 18h4"/></svg>',
+    flood:GSV+'<path d="M3 15c2 0 2-1.5 4.5-1.5S9.5 15 12 15s2.5-1.5 4.5-1.5S19 15 21 15M3 19c2 0 2-1.5 4.5-1.5S9.5 19 12 19s2.5-1.5 4.5-1.5S19 19 21 19M12 3l3 5a3 3 0 1 1-6 0z"/></svg>'
+  };
+  GICON.lake=GICON.flood;
+
   /**
    * يرسم قطع مشروع على الخريطة.
    * opts: onClick(u,layer), planUrl, planOpacity, labelZoom, minZoom
@@ -296,11 +308,18 @@
     var c=corners(p);
     if(opts.planUrl&&c){ overlay=RotatedImage(opts.planUrl,c,{opacity:opts.planOpacity==null?.55:opts.planOpacity}); }
 
+    var GT=(opts.theme||p.theme||window.SHARK_THEME)==='green';
     var _mode=opts.colorBy||'status';
     function styleOf(u,dim,sel){
       if(_mode==='use'){
         var k2=USE[useOf(u)], av=st(u)==='available';
         return {color:sel?'#111':(av?'#2f8a55':k2.line),weight:sel?3:(av?2:.8),opacity:dim?.35:1,fillColor:k2.fill,fillOpacity:dim?.2:1};
+      }
+      if(GT){
+        var su=st(u), com=useOf(u)!=='res', base=com?'#8a7550':'#f1e8cf';
+        if(su==='available') return {color:sel?'#e0b84a':'#ffffff',weight:sel?3:.8,opacity:dim?.35:.9,fillColor:base,fillOpacity:dim?.25:1};
+        if(su==='reserved') return {color:'#ffffff',weight:.8,opacity:dim?.3:.7,fillColor:'#b9c2bc',fillOpacity:dim?.2:.85};
+        return {color:sel?'#e0b84a':'#d9e3dd',weight:sel?3:.6,opacity:dim?.25:.45,fillColor:base,fillOpacity:dim?.08:.22};
       }
       var uu=useOf(u), k=st(u)==='available'&&uu!=='res'?(uu==='com'?COM_AV:MIX_AV):COL[st(u)];
       return {color:sel?'#111':k.line,weight:sel?3:1,opacity:dim?.35:1,fillColor:k.fill,fillOpacity:dim?.15:.9};
@@ -329,7 +348,7 @@
       Object.keys(byId).forEach(function(id){
         var ll=centers[id]; if(!ll||!b.contains(ll)||n>600) return; n++;
         var u=byId[id]._unit;
-        labels.addLayer(L.marker(ll,{interactive:false,keyboard:false,icon:L.divIcon({className:'plot-lbl',iconSize:null,html:'<span>'+esc(u.no)+'</span>'})}));
+        labels.addLayer(L.marker(ll,{interactive:false,keyboard:false,icon:L.divIcon({className:'plot-lbl'+(GT?(st(u)==='available'?(useOf(u)!=='res'?' g-com':' g-av'):' g-sd'):''),iconSize:null,html:'<span>'+esc(u.no)+'</span>'})}));
       });
     }
     var dimL=L.layerGroup();
@@ -350,6 +369,8 @@
       updLabels(); updDims();
     }
     /* المرافق والشوارع من ملف المخطط: p.features=[{t,n,g}] و p.streets=[{s,p:[lat,lng],r}] */
+    var FKG={mosque:{f:'#d7d08a',l:'#ffffff'},school:{f:'#a89884',l:'#ffffff'},health:{f:'#eab8c6',l:'#ffffff'},public:{f:'#b8c8d4',l:'#ffffff'},
+      garden:{f:'#9cc6a5',l:'#ffffff'},parking:{f:'#1e4a3f',l:'#2b5a4e'},lake:{f:'#8fbccb',l:'#ffffff'},flood:{f:'#8fbccb',l:'#ffffff'},walk:{f:'#123a30',l:'#123a30'},road:{f:'#123a30',l:'#123a30'}};
     var FK={mosque:{f:'#9b7d60',l:'#5e4630',w:2},school:{f:'#8191ca',l:'#6474b0'},health:{f:'#e3f5f4',l:'#a9cfcc'},
       public:{f:'#4c72c2',l:'#3a5ea8'},garden:{f:'#2f5a26',l:'#6aa84f',w:2},parking:{f:'#8e9194',l:'#7b7e81'},
       lake:{f:'#64bfe9',l:'#3fa3d1'},flood:{f:'#64bfe9',l:'#3fa3d1'},walk:{f:'#d9d1bf',l:'#c8bea8'},road:{f:'#6d6f72',l:'#5d5f62'}};
@@ -370,15 +391,15 @@
     var feats=(p.features||[]).slice().sort(function(a,b){ return (a.t==='road'?0:1)-(b.t==='road'?0:1); }).map(function(f){
       var g=f.g||[], ll=[]; for(var i=0;i+1<g.length;i+=2) ll.push([Number(g[i]),Number(g[i+1])]);
       if(ll.length<3) return null;
-      var k=FK[f.t]||FK.public;
-      var poly=L.polygon(ll,{renderer:fRend,pane:'sharkFeat',color:k.l,weight:k.w||1,fillColor:k.f,fillOpacity:1,interactive:false});
+      var k=(GT?FKG:FK)[f.t]||FK.public;
+      var poly=L.polygon(ll,{renderer:fRend,pane:'sharkFeat',color:k.l,weight:GT?(f.t==='road'||f.t==='walk'?0:1.2):(k.w||1),fillColor:k.f,fillOpacity:1,interactive:false});
       fGroup.addLayer(poly);
       return {f:f,k:k,c:centroid(ll)};
     }).filter(Boolean);
     /* صور الحدائق والمساجد: رسمة بمقاس المضلع واتجاهه */
     var imgG=L.layerGroup();
     feats.forEach(function(x,idx){
-      if(['garden','mosque','school','health'].indexOf(x.f.t)<0) return;
+      if(GT||['garden','mosque','school','health'].indexOf(x.f.t)<0) return;
       var g=x.f.g, ll=[]; for(var i=0;i+1<g.length;i+=2) ll.push([Number(g[i]),Number(g[i+1])]);
       var r=obb(ll); if(!r||r.w<4||r.h<4) return;
       var svg=x.f.t==='garden'?gardenSVG(r.w,r.h,idx+1):x.f.t==='mosque'?mosqueSVG(r.w,r.h,x.f.n==='جامع'):x.f.t==='school'?schoolSVG(r.w,r.h,/بنات/.test(x.f.n||''),idx+1):healthSVG(r.w,r.h);
@@ -390,7 +411,11 @@
     function addTrees(arr,r,fill,line){ arr=arr||[]; for(var i=0;i+1<arr.length;i+=2) treeG.addLayer(L.circle([arr[i],arr[i+1]],{renderer:fRend,pane:'sharkFeat',radius:r,color:line,weight:1,fillColor:fill,fillOpacity:1,interactive:false})); }
     var blocks=p.blocks||[];
     if(!document.getElementById('shark-feat-css')){ var fcs=document.createElement('style'); fcs.id='shark-feat-css';
-      fcs.textContent='.blk-lbl div{transform:translate(-50%,-50%);border-radius:50%;background:#a08b74;color:#fff;font-family:Cairo,Tahoma,sans-serif;font-weight:900;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 4px rgba(0,0,0,.35);border:1.5px solid rgba(255,255,255,.85);pointer-events:none;line-height:1}'
+      fcs.textContent='.blk-lbl.g div{background:#16453a!important;border:2px solid #fff!important;font-family:Arial,Cairo,sans-serif!important}'
+        +'.gfeat div{transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:1px;color:#20332c;font-family:Cairo,Tahoma,sans-serif;font-weight:800;white-space:nowrap;pointer-events:none;line-height:1.15}'
+        +'.gfeat svg{display:block}'
+        +'.plot-lbl.g-av span,.plot-lbl.g-com span{color:#24372f;text-shadow:none}.plot-lbl.g-com span{color:#fff}.plot-lbl.g-sd span{color:rgba(255,255,255,.75);text-shadow:none}'
+        +'.blk-lbl div{transform:translate(-50%,-50%);border-radius:50%;background:#a08b74;color:#fff;font-family:Cairo,Tahoma,sans-serif;font-weight:900;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 4px rgba(0,0,0,.35);border:1.5px solid rgba(255,255,255,.85);pointer-events:none;line-height:1}'
         +'.feat-lbl div{transform:translate(-50%,-50%);color:#1e1e1e;font:800 var(--fs,10px)/1.25 Cairo,Tahoma,sans-serif;text-align:center;white-space:nowrap;pointer-events:none;direction:rtl}'
         +'.feat-lbl.lt div{color:#fff}'
         +'.street-lbl span{display:block;color:#fff;font:800 10px Cairo,Tahoma,sans-serif;white-space:nowrap;text-shadow:0 0 3px #000,0 0 2px #000;pointer-events:none;direction:rtl}';
@@ -403,7 +428,13 @@
       fLbl.clearLayers(); if(!fShown) return;
       var b=map.getBounds().pad(.1);
       var fs=z>=18.5?14:z>=17.5?12:z>=16.5?10.5:9;
-      if(z>=15.5) feats.forEach(function(x){
+      if(GT&&z>=15.5) feats.forEach(function(x){
+        var lb={mosque:x.f.n==='جامع'?'جامع':'مسجد',school:'مرفق تعليمي',health:'مركز صحي',public:'مرفق عام',garden:'حديقة',flood:'تجميع سيول',lake:'تجميع سيول'}[x.f.t];
+        if(!lb||!b.contains(x.c)) return; var isz=z>=18?26:z>=17?20:15;
+        fLbl.addLayer(L.marker(x.c,{interactive:false,keyboard:false,icon:L.divIcon({className:'gfeat',iconSize:null,
+          html:'<div style="font-size:'+Math.round(isz*.5)+'px">'+(GICON[x.f.t]||GICON.public).replace(/SZ/g,isz)+'<b>'+lb+'</b></div>'})}));
+      });
+      if(!GT&&z>=15.5) feats.forEach(function(x){
         var txt=featText(x.f);
         if(!txt||(x.f.t==='parking'&&z<18.5)||(['mosque','school','health'].indexOf(x.f.t)>=0&&z<16.5)||!b.contains(x.c)) return;
         var light=false;
@@ -414,8 +445,8 @@
         var bs=z>=18?34:z>=17?28:z>=16?22:18, AR='٠١٢٣٤٥٦٧٨٩';
         blocks.forEach(function(bk){
           if(!bk.p||!b.contains(bk.p)) return;
-          var t=String(bk.n).replace(/[0-9]/g,function(d){return AR[d];});
-          fLbl.addLayer(L.marker(bk.p,{interactive:false,keyboard:false,zIndexOffset:-100,icon:L.divIcon({className:'blk-lbl',iconSize:null,html:'<div style="width:'+bs+'px;height:'+bs+'px;font-size:'+Math.round(bs*.5)+'px">'+t+'</div>'})}));
+          var t=GT?String(bk.n):String(bk.n).replace(/[0-9]/g,function(d){return AR[d];});
+          fLbl.addLayer(L.marker(bk.p,{interactive:false,keyboard:false,zIndexOffset:-100,icon:L.divIcon({className:'blk-lbl'+(GT?' g':''),iconSize:null,html:'<div style="width:'+bs+'px;height:'+bs+'px;font-size:'+Math.round(bs*.5)+'px">'+t+'</div>'})}));
         });
       }
       if(z>=17) streets.forEach(function(st){
