@@ -13,6 +13,7 @@
   function st(u){ return COL[u&&u.status]?u.status:'available'; }
   /* ألوان استخدام الأرض (مثل لوحة المخطط) */
   var USE={res:{fill:'#f1e78a',line:'#c8bb52',label:'سكني'},mix:{fill:'#f6b69e',line:'#d48b6f',label:'سكني تجاري'},com:{fill:'#e8452e',line:'#b3301c',label:'تجاري'}};
+  var COM_AV={fill:'#f0a72f',line:'#b9781a',label:'متاحة — تجاري'};
   function useOf(u){ var t=(u&&(u.use||u.type))||''; if(t==='com'||/^تجار/.test(t)) return 'com'; if(t==='mix'||/مختلط|سكني تجاري/.test(t)) return 'mix'; return 'res'; }
   function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 
@@ -194,8 +195,8 @@
         var k2=USE[useOf(u)], av=st(u)==='available';
         return {color:sel?'#111':(av?'#2f8a55':k2.line),weight:sel?3:(av?2:.8),opacity:dim?.35:1,fillColor:k2.fill,fillOpacity:dim?.2:1};
       }
-      var k=COL[st(u)];
-      return {color:sel?'#111':k.line,weight:sel?3:1,opacity:dim?.35:1,fillColor:k.fill,fillOpacity:dim?.15:.88};
+      var k=(st(u)==='available'&&useOf(u)!=='res')?COM_AV:COL[st(u)];
+      return {color:sel?'#111':k.line,weight:sel?3:1,opacity:dim?.35:1,fillColor:k.fill,fillOpacity:dim?.15:.9};
     }
     (p.units||[]).forEach(function(u){
       var s=unitShape(p,u); if(!s) return;
@@ -242,8 +243,8 @@
       updLabels(); updDims();
     }
     /* المرافق والشوارع من ملف المخطط: p.features=[{t,n,g}] و p.streets=[{s,p:[lat,lng],r}] */
-    var FK={mosque:{f:'#9b7d60',l:'#7e6248'},school:{f:'#8191ca',l:'#6474b0'},health:{f:'#e3f5f4',l:'#a9cfcc'},
-      public:{f:'#4c72c2',l:'#3a5ea8'},garden:{f:'#2f5a26',l:'#24481d'},parking:{f:'#8e9194',l:'#7b7e81'},
+    var FK={mosque:{f:'#9b7d60',l:'#5e4630',w:2},school:{f:'#8191ca',l:'#6474b0'},health:{f:'#e3f5f4',l:'#a9cfcc'},
+      public:{f:'#4c72c2',l:'#3a5ea8'},garden:{f:'#2f5a26',l:'#6aa84f',w:2},parking:{f:'#8e9194',l:'#7b7e81'},
       lake:{f:'#64bfe9',l:'#3fa3d1'},flood:{f:'#64bfe9',l:'#3fa3d1'},walk:{f:'#d9d1bf',l:'#c8bea8'},road:{f:'#6d6f72',l:'#5d5f62'}};
     /* نص المرفق كما في لوحة المخطط */
     function featText(f){
@@ -256,27 +257,34 @@
       if(f.t==='flood'||f.t==='lake') return 'تجميع سيول';
       return '';
     }
-    var DOME='<svg width="18" height="12" viewBox="0 0 18 12" style="display:block;margin:2px auto 0"><path d="M9 1.2c.4 0 .7.3.7.7v.6C12.8 3.3 15 5.6 15 8.4V10H3V8.4c0-2.8 2.2-5.1 5.3-5.9v-.6c0-.4.3-.7.7-.7z" fill="#3f8f3a"/><rect x="1.5" y="10" width="15" height="1.6" rx=".5" fill="#3f8f3a"/></svg>';
+    var DOME='<svg width="26" height="20" viewBox="0 0 26 20" style="display:block;margin:3px auto 0"><rect x="20" y="3" width="3" height="15" rx="1" fill="#3f8f3a"/><path d="M21.5 0l1.6 3h-3.2z" fill="#3f8f3a"/><path d="M10 3.2c.5 0 .8.4.8.8v.7c3.6 1 6.2 3.7 6.2 7V14H3v-2.3c0-3.3 2.6-6 6.2-7V4c0-.4.3-.8.8-.8z" fill="#3f8f3a"/><rect x="1.5" y="14" width="17" height="4" rx="1" fill="#3f8f3a"/></svg>';
     if(!map.getPane('sharkFeat')){ var fpn=map.createPane('sharkFeat'); fpn.style.zIndex=390; fpn.style.pointerEvents='none'; }
     var fRend=L.canvas({pane:'sharkFeat',padding:.4}), fGroup=L.layerGroup(), fLbl=L.layerGroup(), fShown=false;
     var feats=(p.features||[]).slice().sort(function(a,b){ return (a.t==='road'?0:1)-(b.t==='road'?0:1); }).map(function(f){
       var g=f.g||[], ll=[]; for(var i=0;i+1<g.length;i+=2) ll.push([Number(g[i]),Number(g[i+1])]);
       if(ll.length<3) return null;
       var k=FK[f.t]||FK.public;
-      var poly=L.polygon(ll,{renderer:fRend,pane:'sharkFeat',color:k.l,weight:1,fillColor:k.f,fillOpacity:1,interactive:false});
+      var poly=L.polygon(ll,{renderer:fRend,pane:'sharkFeat',color:k.l,weight:k.w||1,fillColor:k.f,fillOpacity:1,interactive:false});
       fGroup.addLayer(poly);
       return {f:f,k:k,c:centroid(ll)};
     }).filter(Boolean);
     var streets=p.streets||[];
+    /* أشجار الشوارع والحدائق (دوائر بنصف قطر بالمتر فتكبر مع التقريب) */
+    var treeG=L.layerGroup();
+    function addTrees(arr,r,fill,line){ arr=arr||[]; for(var i=0;i+1<arr.length;i+=2) treeG.addLayer(L.circle([arr[i],arr[i+1]],{renderer:fRend,pane:'sharkFeat',radius:r,color:line,weight:1,fillColor:fill,fillOpacity:1,interactive:false})); }
+    addTrees(p.trees,2.3,'#5a9a46','#2f6b26'); addTrees(p.gtrees,2.8,'#5fae4f','#1f4518');
+    var blocks=p.blocks||[];
     if(!document.getElementById('shark-feat-css')){ var fcs=document.createElement('style'); fcs.id='shark-feat-css';
-      fcs.textContent='.feat-lbl div{transform:translate(-50%,-50%);color:#1e1e1e;font:800 var(--fs,10px)/1.25 Cairo,Tahoma,sans-serif;text-align:center;white-space:nowrap;pointer-events:none;direction:rtl}'
+      fcs.textContent='.blk-lbl div{transform:translate(-50%,-50%);border-radius:50%;background:#a08b74;color:#fff;font-family:Cairo,Tahoma,sans-serif;font-weight:900;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 4px rgba(0,0,0,.35);border:1.5px solid rgba(255,255,255,.85);pointer-events:none;line-height:1}'
+        +'.feat-lbl div{transform:translate(-50%,-50%);color:#1e1e1e;font:800 var(--fs,10px)/1.25 Cairo,Tahoma,sans-serif;text-align:center;white-space:nowrap;pointer-events:none;direction:rtl}'
         +'.feat-lbl.lt div{color:#fff}'
         +'.street-lbl span{display:block;color:#fff;font:800 10px Cairo,Tahoma,sans-serif;white-space:nowrap;text-shadow:0 0 3px #000,0 0 2px #000;pointer-events:none;direction:rtl}';
       document.head.appendChild(fcs); }
     function updF(){
       var z=map.getZoom(), want=(feats.length||streets.length)&&z>=(opts.featMinZoom||(opts.minZoom||13));
       if(want&&!fShown){ fGroup.addTo(map); fLbl.addTo(map); fShown=true; }
-      else if(!want&&fShown){ map.removeLayer(fGroup); map.removeLayer(fLbl); fShown=false; }
+      else if(!want&&fShown){ map.removeLayer(fGroup); map.removeLayer(fLbl); map.removeLayer(treeG); fShown=false; }
+      if(fShown&&z>=15.5){ if(!map.hasLayer(treeG)) treeG.addTo(map); } else if(map.hasLayer(treeG)) map.removeLayer(treeG);
       fLbl.clearLayers(); if(!fShown) return;
       var b=map.getBounds().pad(.1);
       var fs=z>=18.5?14:z>=17.5?12:z>=16.5?10.5:9;
@@ -287,6 +295,14 @@
         fLbl.addLayer(L.marker(x.c,{interactive:false,keyboard:false,icon:L.divIcon({className:'feat-lbl'+(light?' lt':''),iconSize:null,
           html:'<div style="--fs:'+fs+'px">'+txt+(x.f.t==='mosque'&&z>=16.5?DOME:'')+'</div>'})}));
       });
+      if(z>=15.5&&blocks.length){
+        var bs=z>=18?34:z>=17?28:z>=16?22:18, AR='٠١٢٣٤٥٦٧٨٩';
+        blocks.forEach(function(bk){
+          if(!bk.p||!b.contains(bk.p)) return;
+          var t=String(bk.n).replace(/[0-9]/g,function(d){return AR[d];});
+          fLbl.addLayer(L.marker(bk.p,{interactive:false,keyboard:false,zIndexOffset:-100,icon:L.divIcon({className:'blk-lbl',iconSize:null,html:'<div style="width:'+bs+'px;height:'+bs+'px;font-size:'+Math.round(bs*.5)+'px">'+t+'</div>'})}));
+        });
+      }
       if(z>=17) streets.forEach(function(st){
         if(!st.p||!b.contains(st.p)) return;
         var r=((Number(st.r)||0)%360+360)%360; if(r>90&&r<270) r-=180;
@@ -348,6 +364,6 @@
     };
   }
 
-  window.SharkPlotMap={USE:USE,useOf:useOf,boundaryRings:boundaryRings,boundaryDims:boundaryDims,hasPlots:hasPlots,ringDims:ringDims,utm:utm,mPerDeg:mPerDeg,dims:dims,croquisSVG:croquisSVG,dimsTable:dimsTable,fmtLen:fmtLen,COLORS:COL,status:st,corners:corners,imgToLatLng:imgToLatLng,unitShape:unitShape,centroid:centroid,
+  window.SharkPlotMap={COM_AV:COM_AV,USE:USE,useOf:useOf,boundaryRings:boundaryRings,boundaryDims:boundaryDims,hasPlots:hasPlots,ringDims:ringDims,utm:utm,mPerDeg:mPerDeg,dims:dims,croquisSVG:croquisSVG,dimsTable:dimsTable,fmtLen:fmtLen,COLORS:COL,status:st,corners:corners,imgToLatLng:imgToLatLng,unitShape:unitShape,centroid:centroid,
     hasGeo:hasGeo,bounds:bounds,RotatedImage:RotatedImage,render:render,baseLayers:baseLayers};
 })();
