@@ -409,7 +409,7 @@
     (p.lines||[]).forEach(function(ln){
       var g=ln.g||[], ll2=[]; for(var i=0;i+1<g.length;i+=2) ll2.push([Number(g[i]),Number(g[i+1])]);
       if(ll2.length<2) return;
-      fGroup.addLayer(L.polyline(ll2,{renderer:fRend,pane:'sharkFeat',interactive:false,color:ln.t==='lane'?'#ffffff':'#e9e4d4',weight:ln.t==='lane'?1.6:1.4,opacity:ln.t==='lane'?.85:.7,dashArray:ln.t==='lane'?'14 12':null}));
+      fGroup.addLayer(L.polyline(ll2,{renderer:fRend,pane:'sharkFeat',interactive:false,color:ln.t==='lane'?'#ffffff':ln.t==='turn'?'#f2cf5b':'#e9e4d4',weight:ln.t==='lane'?1.6:1.4,opacity:ln.t==='edge'?.7:.9,dashArray:ln.t==='lane'?'14 12':ln.t==='turn'?'6 6':null}));
     });
     var streets=p.streets||[];
     /* أشجار الشوارع والحدائق (دوائر بنصف قطر بالمتر فتكبر مع التقريب) */
