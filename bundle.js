@@ -166,7 +166,7 @@
       '<div class="sk-hero__cta"><a class="sk-btn sk-btn--primary" href="#offers">تصفّح العروض' + icon("arrow-left", 18) + "</a>" +
       '<a class="sk-btn sk-btn--outline" href="' + WA + '" target="_blank" rel="noopener">' + icon("whatsapp", 18) + "تواصل واتساب</a></div>" +
       '<div class="sk-stats">' + stat("+20", "مدينة") + stat("+10M", "قيمة الصفقات") + stat("+500", "عميل") + "</div></div>" +
-      '<div class="sk-hero__visual">' + photo("villa", 3) + '<div class="sk-hero__float"><span class="sk-tile">' + icon("key") + "</span><div><b>تم إتمام صفقة جديدة</b><span>فيلا · الرياض، حي النرجس</span></div></div></div></section>";
+      '<div class="sk-hero__visual">' + photo("villa", 3) + '</div></section>';
   }
   function stat(v, l) { return '<div class="sk-stat"><span class="sk-stat__v sk-num">' + v + '</span><span class="sk-stat__l">' + l + "</span></div>"; }
 
