@@ -622,10 +622,10 @@ body.list #fabs,body.list #legend{display:none!important}
   };
 
   /* ── FILTERS & SEARCH ── */
-  [].slice.call(document.querySelectorAll('#chips .chip')).forEach(function(b){
+  [].slice.call(document.querySelectorAll('#chips .chip[data-f]')).forEach(function(b){
     b.onclick=function(){
       _filter=b.dataset.f;
-      document.querySelectorAll('#chips .chip').forEach(function(c){c.classList.toggle('on',c===b);});
+      document.querySelectorAll('#chips .chip[data-f]').forEach(function(c){c.classList.toggle('on',c===b);});
       closeAll(); rebuild(); fitAll();
     };
   });
