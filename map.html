@@ -1,12 +1,13 @@
 <!DOCTYPE html>
-<html dir="rtl" lang="ar">
+<html dir="rtl" lang="ar" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#f6f3ee">
 <title>الخريطة — شارك العقارية</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="tokens.css">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <link href="https://api.mapbox.com/mapbox-gl-js/v3.11.0/mapbox-gl.css" rel="stylesheet">
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
@@ -15,13 +16,13 @@
 <script src="projects.js"></script>
 <style>
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-:root{--gold:#c8a96e;--gold2:#b8922a;--ink:#1a1a22;--sub:#7a7670;--line:rgba(0,0,0,.08);--bg:#f6f4f0;--av:#4fa776;--rs:#b3aea8;--sd:#c25b6e}
-html,body{height:100%;font-family:'Cairo',Tahoma,Arial,sans-serif;direction:rtl;background:var(--bg);color:var(--ink);overflow:hidden}
-button,input{font-family:'Cairo',sans-serif}
+:root{--gold:var(--accent);--gold2:#8c6a3a;--ink:var(--ink,#16140f);--sub:var(--ink-muted,#625b51);--line:var(--line,rgba(0,0,0,.08));--bg:var(--surface-100,#f6f3ee);--av:var(--success,#2f6b4f);--rs:#b3aea8;--sd:var(--danger,#a3322a)}
+html,body{height:100%;font-family:var(--font-sans,'IBM Plex Sans Arabic','Cairo',Tahoma,Arial,sans-serif);direction:rtl;background:var(--surface-100,#f6f3ee);color:var(--ink,#16140f);overflow:hidden}
+button,input{font-family:var(--font-sans,'IBM Plex Sans Arabic','Cairo',sans-serif)}
 
 /* ── HEADER ── */
-#hdr{position:fixed;top:0;left:0;right:0;z-index:2000;height:58px;padding:0 12px;padding-top:env(safe-area-inset-top);display:flex;align-items:center;gap:10px;background:#fff;border-bottom:1px solid var(--line)}
-.h-back{width:38px;height:38px;flex-shrink:0;border-radius:12px;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;color:var(--ink);text-decoration:none;background:#fff}
+#hdr{position:fixed;top:0;left:0;right:0;z-index:2000;height:58px;padding:0 12px;padding-top:env(safe-area-inset-top);display:flex;align-items:center;gap:10px;background:var(--surface-0,#fff);border-bottom:1px solid var(--line,rgba(0,0,0,.08))}
+.h-back{width:38px;height:38px;flex-shrink:0;border-radius:var(--radius-sm,8px);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;color:var(--ink);text-decoration:none;background:var(--surface-0,#fff)}
 .h-logo{height:24px;flex-shrink:0}
 .h-search{flex:1;position:relative;max-width:420px;margin-right:auto}
 .h-search input{width:100%;height:38px;padding:0 36px 0 12px;border-radius:12px;border:1px solid var(--line);background:#f4f3f0;font-size:13px;color:var(--ink);outline:none}
