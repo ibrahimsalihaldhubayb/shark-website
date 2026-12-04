@@ -151,8 +151,9 @@
     var links = [["#offers", "العروض"], ["#projects", "المشاريع"], ["#services", "خدماتنا"], ["#about", "من نحن"]];
     var l = links.map(function (x) { return '<a href="' + x[0] + '"' + (active === x[0] ? ' class="is-active"' : "") + ">" + x[1] + "</a>"; }).join("");
     var m = links.map(function (x) { return '<a href="' + x[0] + '">' + x[1] + icon("chevron-left", 18) + "</a>"; }).join("");
+    var mapLink = '<a href="map.html" class="sk-nav__map-link">' + icon("map", 18) + "الخريطة</a>";
     return '<header class="sk-nav" data-sk="nav"><div class="sk-nav__in">' + logo() +
-      '<nav class="sk-nav__links" aria-label="الرئيسية">' + l + "</nav>" +
+      '<nav class="sk-nav__links" aria-label="الرئيسية">' + l + mapLink + "</nav>" +
       '<div class="sk-nav__end"><a class="sk-btn sk-btn--wa sk-btn--sm sk-nav__wa-full" href="' + WA + '" target="_blank" rel="noopener">' + icon("whatsapp", 18) + "تواصل واتساب</a>" +
       '<a class="sk-btn sk-btn--wa sk-btn--icon sk-nav__wa-ic" href="' + WA + '" target="_blank" rel="noopener" aria-label="واتساب">' + icon("whatsapp") + "</a>" +
       '<button class="sk-btn sk-btn--outline sk-btn--icon sk-nav__burger" data-sk-act="menu" aria-expanded="false" aria-label="القائمة">' + icon("menu") + "</button></div></div>" +
