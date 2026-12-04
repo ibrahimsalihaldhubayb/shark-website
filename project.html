@@ -279,11 +279,10 @@ button{font-family:'Cairo',sans-serif}
       <div class="sec-h"><div><div class="sec-tag">اختر قطعتك</div><div class="sec-t">المخطط التفاعلي</div></div></div>
       <div class="plan-tools" id="plan-tools">
         <button class="chip on" data-st="all" onclick="setSt('all')">الكل</button>
-        <button class="chip" data-st="available" onclick="setSt('available')"><i style="background:var(--av)"></i>متاح</button>
-        <span class="chip" style="cursor:default;border-style:dashed"><i style="background:#d9488a"></i>متاح سكني تجاري</span>
-        <span class="chip" style="cursor:default;border-style:dashed"><i style="background:#9e1453"></i>متاح تجاري</span>
-        <button class="chip" data-st="reserved" onclick="setSt('reserved')"><i style="background:var(--rs)"></i>محجوز</button>
-        <button class="chip" data-st="sold" onclick="setSt('sold')"><i style="background:var(--sd)"></i>مباع</button>
+        <button class="chip" data-st="available" onclick="setSt('available')"><i style="background:#f1e8cf"></i>متاح سكني</button>
+        <span class="chip" style="cursor:default;border-style:dashed"><i style="background:#8a7550"></i>متاح تجاري</span>
+        <button class="chip" data-st="reserved" onclick="setSt('reserved')"><i style="background:#b9c2bc"></i>محجوز</button>
+        <button class="chip" data-st="sold" onclick="setSt('sold')"><i style="background:#4f6b61"></i>مباع</button>
         <input class="plan-search" id="plan-q" type="search" placeholder="ابحث برقم القطعة..." oninput="setQ(this.value)">
       </div>
       <div id="plan-box"></div>
