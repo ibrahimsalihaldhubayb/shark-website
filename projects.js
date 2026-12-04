@@ -43,10 +43,10 @@
 
   function fmtPrice(n){
     var v=num(n); if(!v) return '';
-    if(v>=1000000) return (v/1000000).toLocaleString('ar',{maximumFractionDigits:2})+' مليون ريال';
-    return v.toLocaleString('ar-SA')+' ريال';
+    if(v>=1000000) return (v/1000000).toLocaleString('en-US',{maximumFractionDigits:2})+' مليون ريال';
+    return v.toLocaleString('en-US')+' ريال';
   }
-  function fmtNum(n){ var v=num(n); return v?v.toLocaleString('ar-SA'):'—'; }
+  function fmtNum(n){ var v=num(n); return v?v.toLocaleString('en-US'):'—'; }
 
   var _db=null;
   function db(){

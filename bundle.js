@@ -166,7 +166,7 @@
       '<div class="sk-hero__cta"><a class="sk-btn sk-btn--primary" href="#offers">تصفّح العروض' + icon("arrow-left", 18) + "</a>" +
       '<a class="sk-btn sk-btn--outline" href="' + WA + '" target="_blank" rel="noopener">' + icon("whatsapp", 18) + "تواصل واتساب</a></div>" +
       '<div class="sk-stats">' + stat("+20", "مدينة") + stat("+10M", "قيمة الصفقات") + stat("+500", "عميل") + "</div></div>" +
-      '<div class="sk-hero__visual">' + photo("villa", 3) + '</div></section>';
+      '</section>';
   }
   function stat(v, l) { return '<div class="sk-stat"><span class="sk-stat__v sk-num">' + v + '</span><span class="sk-stat__l">' + l + "</span></div>"; }
 
@@ -198,7 +198,7 @@
 
   function projectCard(p) {
     var res = p.total - p.avail, pct = Math.round((res / p.total) * 100);
-    return '<article class="sk-card"><div class="sk-card__media">' + photo("project", p.v) + '<span class="sk-badge sk-badge--dot">متاح للحجز</span></div>' +
+    return '<article class="sk-card"><div class="sk-card__media">' + photo("project", p.v) + '<span class="sk-badge sk-badge--dot">نطلقه الآن</span></div>' +
       '<div class="sk-card__body"><div class="sk-partner">' + icon("building", 16) + "بالشراكة مع <b>" + p.partner + "</b></div>" +
       '<h3 class="sk-card__title">' + p.name + '</h3><div class="sk-meta">' + icon("map-pin", 16) + p.city + "، " + p.district + "</div>" +
       '<div class="sk-units"><div><b class="sk-num">' + p.total + '</b><span>إجمالي القطع</span></div><div class="is-ok"><b class="sk-num">' + p.avail + '</b><span>متاح</span></div><div class="is-res"><b class="sk-num">' + res + "</b><span>محجوز</span></div></div>" +
