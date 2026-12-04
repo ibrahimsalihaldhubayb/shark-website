@@ -715,48 +715,68 @@ body.list #fabs,body.list #legend{display:none!important}
   function priceColor(val, min, max){
     var t=max===min?0:Math.max(0,Math.min(1,(val-min)/(max-min)));
     if(t<0.33) return {r:Math.round(26+t/0.33*103), g:Math.round(107+t/0.33*79), b:Math.round(58-t/0.33*20)};
-    if(t<0.66) return {r:Math.round(129+(t-0.33)/0.33*126), g:Math.round(186+-(t-0.33)/0.33*61), b:Math.round(38-t/0.66*38)};
-    return {r:Math.round(255), g:Math.round(125-(t-0.66)/0.34*125), b:0};
+    if(t<0.66) return {r:Math.round(129+(t-0.33)/0.33*126), g:Math.round(186-(t-0.33)/0.33*61), b:Math.round(38-t/0.66*38)};
+    return {r:255, g:Math.round(125-(t-0.66)/0.34*125), b:0};
+  }
+
+  /* تجميع الأحياء حسب المدينة لعرضها عند التزويم البعيد */
+  function _cityAggregates(pt){
+    var data=window.SA_PRICES||[];
+    var cities={};
+    data.forEach(function(d){
+      var rec=d[pt]; if(!rec||!rec.avg) return;
+      if(!cities[d.city]) cities[d.city]={city:d.city,lat:d.lat,lng:d.lng,sum:0,cnt:0,min:rec.min,max:rec.max,deals:0};
+      var c=cities[d.city];
+      c.sum+=rec.avg; c.cnt++; c.min=Math.min(c.min,rec.min); c.max=Math.max(c.max,rec.max); c.deals+=rec.count||0;
+    });
+    return Object.keys(cities).map(function(k){ var c=cities[k]; c.avg=Math.round(c.sum/c.cnt); return c; });
+  }
+
+  function _addMarker(group, lat, lng, rec, title, subtitle, mn, mx){
+    var c=priceColor(rec.avg,mn,mx);
+    var color='rgb('+c.r+','+c.g+','+c.b+')';
+    var r=Math.max(16,Math.min(44,13+Math.sqrt(rec.deals||rec.count||1)*1.2));
+    var fmt=function(v){ return v>=1000?(Math.round(v/100)/10)+'k':String(v); };
+    var marker=L.circleMarker([lat,lng],{radius:r,fillColor:color,color:'#fff',weight:2,fillOpacity:0.85});
+    var label=L.divIcon({className:'',iconSize:[0,0],iconAnchor:[0,0],
+      html:'<div style="position:absolute;transform:translate(-50%,-50%);text-align:center;pointer-events:none;font-family:Cairo,sans-serif;font-size:11px;font-weight:800;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.8);white-space:nowrap">'+fmt(rec.avg)+'</div>'
+    });
+    marker.bindPopup(
+      '<div class="price-popup">'
+      +'<div class="pp-city">'+esc(subtitle||'')+'</div>'
+      +'<div class="pp-name">'+esc(title)+'</div>'
+      +'<div class="pp-avg">'+rec.avg.toLocaleString('ar-SA')+' ريال/م²</div>'
+      +'<div class="pp-range">النطاق: '+rec.min.toLocaleString('ar-SA')+' — '+rec.max.toLocaleString('ar-SA')+' ريال/م²</div>'
+      +'<span class="pp-count">'+(rec.deals||rec.count||0)+' صفقة مرجعية</span>'
+      +'</div>',{maxWidth:240,className:'leaflet-popup-price'}
+    );
+    group.addLayer(marker);
+    group.addLayer(L.marker([lat,lng],{icon:label,interactive:false}));
   }
 
   function buildPriceLayer(){
     if(_priceLayer){ map.removeLayer(_priceLayer); _priceLayer=null; }
-    var data=window.SA_PRICES||[];
-    var vals=data.map(function(d){return d[_priceType]&&d[_priceType].avg||0;}).filter(Boolean);
-    if(!vals.length) return;
-    var mn=Math.min.apply(null,vals), mx=Math.max.apply(null,vals);
+    var z=map.getZoom();
     var group=L.layerGroup();
-    data.forEach(function(d){
-      var rec=d[_priceType]; if(!rec||!rec.avg) return;
-      var c=priceColor(rec.avg,mn,mx);
-      var color='rgb('+c.r+','+c.g+','+c.b+')';
-      var r=Math.max(18,Math.min(42,14+Math.sqrt(rec.count||1)*1.4));
-      var avgFmt=rec.avg>=1000?(Math.round(rec.avg/100)/10)+'k':rec.avg.toLocaleString('ar-SA');
-      var marker=L.circleMarker([d.lat,d.lng],{
-        radius:r, fillColor:color, color:'#fff', weight:2,
-        fillOpacity:0.82
-      });
-      var label=L.divIcon({className:'',iconSize:[0,0],iconAnchor:[0,0],
-        html:'<div style="position:absolute;transform:translate(-50%,-50%);text-align:center;pointer-events:none;font-family:Cairo,sans-serif;font-size:11px;font-weight:800;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.7);white-space:nowrap">'+avgFmt+'</div>'
-      });
-      var lmarker=L.marker([d.lat,d.lng],{icon:label,interactive:false});
 
-      var minFmt=rec.min>=1000?(Math.round(rec.min/100)/10)+'k ريال/م²':rec.min.toLocaleString('ar-SA')+' ريال/م²';
-      var maxFmt=rec.max>=1000?(Math.round(rec.max/100)/10)+'k ريال/م²':rec.max.toLocaleString('ar-SA')+' ريال/م²';
-      var avgFull=rec.avg>=1000?(Math.round(rec.avg/10)/100).toLocaleString('ar-SA')+'k ريال/م²':rec.avg.toLocaleString('ar-SA')+' ريال/م²';
-      marker.bindPopup(
-        '<div class="price-popup">'
-        +'<div class="pp-city">'+esc(d.city)+'</div>'
-        +'<div class="pp-name">'+esc(d.name)+'</div>'
-        +'<div class="pp-avg">'+rec.avg.toLocaleString('ar-SA')+' ريال/م²</div>'
-        +'<div class="pp-range">النطاق: '+rec.min.toLocaleString('ar-SA')+' — '+rec.max.toLocaleString('ar-SA')+' ريال/م²</div>'
-        +'<span class="pp-count">'+rec.count+' صفقة مرجعية</span>'
-        +'</div>',
-        {maxWidth:240,className:'leaflet-popup-price'}
-      );
-      group.addLayer(marker);
-      group.addLayer(lmarker);
-    });
+    if(z<9){
+      /* مستوى المدن */
+      var cities=_cityAggregates(_priceType);
+      var vals=cities.map(function(c){return c.avg;}); if(!vals.length) return;
+      var mn=Math.min.apply(null,vals), mx=Math.max.apply(null,vals);
+      cities.forEach(function(c){ _addMarker(group,c.lat,c.lng,c,c.city,'',mn,mx); });
+    } else {
+      /* مستوى الأحياء */
+      var data=window.SA_PRICES||[];
+      var vals=data.map(function(d){return d[_priceType]&&d[_priceType].avg||0;}).filter(Boolean);
+      if(!vals.length) return;
+      var mn=Math.min.apply(null,vals), mx=Math.max.apply(null,vals);
+      data.forEach(function(d){
+        var rec=d[_priceType]; if(!rec||!rec.avg) return;
+        _addMarker(group,d.lat,d.lng,{avg:rec.avg,min:rec.min,max:rec.max,deals:rec.count,count:rec.count},d.name,d.city,mn,mx);
+      });
+    }
+
     _priceLayer=group;
     group.addTo(map);
   }
@@ -766,8 +786,8 @@ body.list #fabs,body.list #legend{display:none!important}
     $('chip-prices').classList.toggle('on',_pricesOn);
     $('price-chips').style.display=_pricesOn?'flex':'none';
     $('price-legend').style.display=_pricesOn?'block':'none';
-    if(_pricesOn) buildPriceLayer();
-    else if(_priceLayer){ map.removeLayer(_priceLayer); _priceLayer=null; }
+    if(_pricesOn){ buildPriceLayer(); map.on('zoomend',buildPriceLayer); }
+    else{ map.off('zoomend',buildPriceLayer); if(_priceLayer){ map.removeLayer(_priceLayer); _priceLayer=null; } }
   };
 
   document.querySelectorAll('#price-chips .chip').forEach(function(btn){
