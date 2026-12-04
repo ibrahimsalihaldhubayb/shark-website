@@ -208,7 +208,7 @@
 
   function projectsSection() {
     return '<section class="sk-sec" id="projects" style="padding-top:0"><div class="sk-sec__head"><div><span class="sk-eyebrow">بالشراكة مع المطوّرين</span><h2 class="sk-h1">مشاريع الشركاء</h2></div>' +
-      '<a class="sk-link" href="#map">' + icon("map", 16) + "عرض المشاريع على الخريطة</a></div>" +
+      '<a class="sk-link" href="map.html">' + icon("map", 16) + "عرض المشاريع على الخريطة</a></div>" +
       '<div class="sk-rail">' + PROJECTS.map(projectCard).join("") + "</div></section>";
   }
 
@@ -265,7 +265,7 @@
   function bottomBar(active) {
     var a = active || "offers";
     return '<nav class="sk-bbar" aria-label="تنقل سريع"><div class="sk-bbar__in"><a href="#offers"' + (a === "offers" ? ' class="is-active"' : "") + ">" + icon("all") + "العروض</a>" +
-      '<a href="#map"' + (a === "map" ? ' class="is-active"' : "") + ">" + icon("map") + "الخريطة</a>" +
+      '<a href="map.html"' + (a === "map" ? ' class="is-active"' : "") + ">" + icon("map") + "الخريطة</a>" +
       '<a class="sk-bbar__wa" href="' + WA + '">' + icon("whatsapp") + "واتساب</a></div></nav>";
   }
 
