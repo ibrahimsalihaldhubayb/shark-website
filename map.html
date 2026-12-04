@@ -184,6 +184,21 @@ body.list #fabs,body.list #legend{display:none!important}
 #empty b{display:block;font-size:15px;margin-bottom:4px}
 #empty span{font-size:12px;color:var(--sub)}
 @media(max-width:420px){.seg button{padding:7px 10px}.dd-btn{padding:0 11px}}
+
+/* ── PRICES LAYER ── */
+.chip-prices{background:linear-gradient(135deg,#1a6b3a,#2d9955);color:#fff!important;border:none}
+.chip-prices.on{background:linear-gradient(135deg,#0f4a28,#1a6b3a)!important;box-shadow:0 0 0 2px #2d9955}
+#price-legend{position:fixed;bottom:calc(env(safe-area-inset-bottom)+16px);right:12px;z-index:2200;background:#fff;border-radius:14px;padding:12px 16px;box-shadow:0 4px 20px rgba(0,0,0,.18);font-size:12px;min-width:160px}
+#price-legend .pl-title{font-weight:800;color:#1a1a22;margin-bottom:8px;font-size:13px}
+#price-legend .pl-unit{color:#7a7670;font-size:11px;margin-bottom:8px}
+.pl-bar{display:flex;align-items:center;gap:6px;margin-bottom:4px}
+.pl-swatch{width:14px;height:14px;border-radius:50%;flex-shrink:0}
+.price-popup{text-align:right;direction:rtl;font-family:'Cairo',sans-serif;min-width:180px}
+.price-popup .pp-city{font-size:11px;color:#7a7670;margin-bottom:2px}
+.price-popup .pp-name{font-size:16px;font-weight:800;color:#1a1a22;margin-bottom:8px}
+.price-popup .pp-avg{font-size:22px;font-weight:900;color:#1a6b3a;margin-bottom:4px}
+.price-popup .pp-range{font-size:12px;color:#7a7670;margin-bottom:8px}
+.price-popup .pp-count{font-size:11px;background:#f0f0f0;border-radius:6px;padding:3px 8px;display:inline-block}
 </style>
 </head>
 <body>
@@ -217,6 +232,13 @@ body.list #fabs,body.list #legend{display:none!important}
     <button class="chip" data-f="apartments">شقق</button>
     <button class="chip" data-f="warehouses">مستودعات</button>
     <button class="chip" data-f="commercial">تجاري</button>
+    <button class="chip chip-prices" id="chip-prices" onclick="togglePrices()">📊 الأسعار</button>
+  </div>
+  <div class="chips price-chips" id="price-chips" style="display:none">
+    <button class="chip on" data-pt="land">أراضي</button>
+    <button class="chip" data-pt="apt">شقق</button>
+    <button class="chip" data-pt="villa">فلل</button>
+    <button class="chip" data-pt="com">تجاري</button>
   </div>
 </div>
 
@@ -242,7 +264,18 @@ body.list #fabs,body.list #legend{display:none!important}
   </div>
 </div>
 
+<div id="price-legend" style="display:none">
+  <div class="pl-title">متوسط السعر</div>
+  <div class="pl-unit" id="pl-unit">ريال / م²</div>
+  <div class="pl-bar"><span class="pl-swatch" style="background:#1a6b3a"></span><span>منخفض</span></div>
+  <div class="pl-bar"><span class="pl-swatch" style="background:#8bc34a"></span><span>متوسط</span></div>
+  <div class="pl-bar"><span class="pl-swatch" style="background:#ffc107"></span><span>مرتفع</span></div>
+  <div class="pl-bar"><span class="pl-swatch" style="background:#f44336"></span><span>مرتفع جداً</span></div>
+  <div style="color:#9a958d;font-size:10px;margin-top:6px">المصدر: وزارة العدل</div>
+</div>
+
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="prices-data.js"></script>
 <script src="plotmap.js"></script>
 <script>
 (function(){
@@ -675,6 +708,77 @@ body.list #fabs,body.list #legend{display:none!important}
     var p=pid&&_projects.find(function(x){return x.id===pid;});
     if(p) focusProject(p,true); else fitAll();
   });
+
+  /* ══ طبقة الأسعار ══ */
+  var _pricesOn=false, _priceType='land', _priceLayer=null;
+
+  function priceColor(val, min, max){
+    var t=max===min?0:Math.max(0,Math.min(1,(val-min)/(max-min)));
+    if(t<0.33) return {r:Math.round(26+t/0.33*103), g:Math.round(107+t/0.33*79), b:Math.round(58-t/0.33*20)};
+    if(t<0.66) return {r:Math.round(129+(t-0.33)/0.33*126), g:Math.round(186+-(t-0.33)/0.33*61), b:Math.round(38-t/0.66*38)};
+    return {r:Math.round(255), g:Math.round(125-(t-0.66)/0.34*125), b:0};
+  }
+
+  function buildPriceLayer(){
+    if(_priceLayer){ map.removeLayer(_priceLayer); _priceLayer=null; }
+    var data=window.SA_PRICES||[];
+    var vals=data.map(function(d){return d[_priceType]&&d[_priceType].avg||0;}).filter(Boolean);
+    if(!vals.length) return;
+    var mn=Math.min.apply(null,vals), mx=Math.max.apply(null,vals);
+    var group=L.layerGroup();
+    data.forEach(function(d){
+      var rec=d[_priceType]; if(!rec||!rec.avg) return;
+      var c=priceColor(rec.avg,mn,mx);
+      var color='rgb('+c.r+','+c.g+','+c.b+')';
+      var r=Math.max(18,Math.min(42,14+Math.sqrt(rec.count||1)*1.4));
+      var avgFmt=rec.avg>=1000?(Math.round(rec.avg/100)/10)+'k':rec.avg.toLocaleString('ar-SA');
+      var marker=L.circleMarker([d.lat,d.lng],{
+        radius:r, fillColor:color, color:'#fff', weight:2,
+        fillOpacity:0.82
+      });
+      var label=L.divIcon({className:'',iconSize:[0,0],iconAnchor:[0,0],
+        html:'<div style="position:absolute;transform:translate(-50%,-50%);text-align:center;pointer-events:none;font-family:Cairo,sans-serif;font-size:11px;font-weight:800;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.7);white-space:nowrap">'+avgFmt+'</div>'
+      });
+      var lmarker=L.marker([d.lat,d.lng],{icon:label,interactive:false});
+
+      var minFmt=rec.min>=1000?(Math.round(rec.min/100)/10)+'k ريال/م²':rec.min.toLocaleString('ar-SA')+' ريال/م²';
+      var maxFmt=rec.max>=1000?(Math.round(rec.max/100)/10)+'k ريال/م²':rec.max.toLocaleString('ar-SA')+' ريال/م²';
+      var avgFull=rec.avg>=1000?(Math.round(rec.avg/10)/100).toLocaleString('ar-SA')+'k ريال/م²':rec.avg.toLocaleString('ar-SA')+' ريال/م²';
+      marker.bindPopup(
+        '<div class="price-popup">'
+        +'<div class="pp-city">'+esc(d.city)+'</div>'
+        +'<div class="pp-name">'+esc(d.name)+'</div>'
+        +'<div class="pp-avg">'+rec.avg.toLocaleString('ar-SA')+' ريال/م²</div>'
+        +'<div class="pp-range">النطاق: '+rec.min.toLocaleString('ar-SA')+' — '+rec.max.toLocaleString('ar-SA')+' ريال/م²</div>'
+        +'<span class="pp-count">'+rec.count+' صفقة مرجعية</span>'
+        +'</div>',
+        {maxWidth:240,className:'leaflet-popup-price'}
+      );
+      group.addLayer(marker);
+      group.addLayer(lmarker);
+    });
+    _priceLayer=group;
+    group.addTo(map);
+  }
+
+  window.togglePrices=function(){
+    _pricesOn=!_pricesOn;
+    $('chip-prices').classList.toggle('on',_pricesOn);
+    $('price-chips').style.display=_pricesOn?'flex':'none';
+    $('price-legend').style.display=_pricesOn?'block':'none';
+    if(_pricesOn) buildPriceLayer();
+    else if(_priceLayer){ map.removeLayer(_priceLayer); _priceLayer=null; }
+  };
+
+  document.querySelectorAll('#price-chips .chip').forEach(function(btn){
+    btn.addEventListener('click',function(){
+      document.querySelectorAll('#price-chips .chip').forEach(function(b){b.classList.remove('on');});
+      btn.classList.add('on');
+      _priceType=btn.dataset.pt;
+      if(_pricesOn) buildPriceLayer();
+    });
+  });
+
 })();
 </script>
 </body>
