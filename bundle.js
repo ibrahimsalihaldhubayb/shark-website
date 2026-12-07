@@ -204,7 +204,7 @@
       '<h3 class="sk-card__title">' + p.name + '</h3><div class="sk-meta">' + icon("map-pin", 16) + p.city + "، " + p.district + "</div>" +
       '<div class="sk-units"><div><b class="sk-num">' + p.total + '</b><span>إجمالي القطع</span></div><div class="is-ok"><b class="sk-num">' + p.avail + '</b><span>متاح</span></div><div class="is-res"><b class="sk-num">' + res + "</b><span>محجوز</span></div></div>" +
       '<div class="sk-progress"><div class="sk-progress__row"><span>نسبة الحجز</span><span class="sk-num">' + pct + '%</span></div><div class="sk-progress__bar" role="progressbar" aria-valuenow="' + pct + '" aria-valuemin="0" aria-valuemax="100" aria-label="نسبة الحجز"><i style="width:' + pct + '%"></i></div></div>' +
-      '<div class="sk-from"><div><span>تبدأ من</span>' + money(p.from) + '</div><a class="sk-btn sk-btn--primary sk-btn--sm" href="#projects">عرض المشروع' + icon("arrow-left", 16) + "</a></div></div></article>";
+      '<div class="sk-from"><div><span>تبدأ من</span>' + money(p.from) + '</div><a class="sk-btn sk-btn--primary sk-btn--sm" href="project.html?id=' + encodeURIComponent(p.id || '') + '">عرض المشروع' + icon("arrow-left", 16) + "</a></div></div></article>";
   }
 
   function projectsSection() {
@@ -216,7 +216,8 @@
   var SERVICES = [
     { icon: "megaphone", t: "طلب تسويق عقار", d: "اعرض عقارك معنا ونتولى التصوير والمحتوى والإعلان حتى البيع أو التأجير.", cta: "اطلب التسويق" },
     { icon: "coins", t: "مهتم بالاستثمار", d: "فرص مدروسة في الأراضي والتجاري والمستودعات بعوائد واضحة وتقييم سوقي.", cta: "استعرض الفرص" },
-    { icon: "building", t: "مهتم بالمشاريع", d: "احجز قطعتك مبكرًا في مشاريع شركائنا بأسعار الإطلاق وخطط سداد مرنة.", cta: "سجّل في مشروع" }
+    { icon: "building", t: "مهتم بالمشاريع", d: "احجز قطعتك مبكرًا في مشاريع شركائنا بأسعار الإطلاق وخطط سداد مرنة.", cta: "سجّل في مشروع" },
+    { icon: "key", t: "إدارة الأملاك", d: "نتولى إدارة عقارك كاملاً — تأجير، متابعة المستأجرين، صيانة، وتحصيل الإيجارات باحترافية.", cta: "اطلب الإدارة" }
   ];
   var STEPS = [
     { icon: "bulb", t: "نصنع الفكرة", d: "ندرس العقار والسوق ونحدد الزاوية التي تميّزه." },
@@ -257,7 +258,7 @@
   function footer() {
     return '<footer class="sk-foot"><div class="sk-foot__about">' + logo({ size: "lg" }) + "<p>وساطة وتسويق عقاري في أكثر من 20 مدينة سعودية.</p></div>" +
       '<div class="sk-foot__cols"><div><h5>روابط</h5><ul><li><a href="#offers">العروض</a></li><li><a href="#projects">المشاريع</a></li><li><a href="#services">خدماتنا</a></li><li><a href="#about">من نحن</a></li></ul></div>' +
-      '<div><h5>تواصل</h5><ul><li><a href="' + WA + '">' + icon("whatsapp", 16) + "واتساب</a></li><li>" + icon("phone", 16) + '<span class="sk-num">+966 50 000 0000</span></li><li>' + icon("mail", 16) + '<span class="sk-num">info@sharekre.sa</span></li></ul></div></div>' +
+      '<div><h5>تواصل</h5><ul><li><a href="' + WA + '">' + icon("whatsapp", 16) + "واتساب</a></li><li><a href=\"tel:+966539997060\">" + icon("phone", 16) + '<span class="sk-num">+966 53 999 7060</span></a></li><li>' + icon("mail", 16) + '<span class="sk-num">info@sharekre.sa</span></li></ul></div></div>' +
       '<div class="sk-foot__hours"><div><span class="sk-tile">' + icon("clock") + "</span><div><b>أوقات العمل</b><span>يوميًا 9 ص – 11 م</span></div></div>" +
       '<div><span class="sk-tile">' + icon("whatsapp") + "</span><div><b>واتساب</b><span>متاح 24 ساعة</span></div></div></div>" +
       '<div class="sk-foot__bottom"><span>© 2026 شارك العقارية. جميع الحقوق محفوظة.</span><span class="sk-social"><a href="#" aria-label="إنستغرام">' + icon("instagram", 18) + '</a><a href="#" aria-label="إكس">' + icon("x", 18) + '</a><a href="#" aria-label="لينكدإن">' + icon("linkedin", 18) + "</a></span></div></footer>";

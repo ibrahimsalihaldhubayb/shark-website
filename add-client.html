@@ -124,6 +124,25 @@ body{background:var(--bg);color:var(--text);display:flex;flex-direction:column;a
         <div class="type-chips" id="type-chips"></div>
       </div>
 
+      <div class="f-row" id="district-row">
+        <label class="f-label" for="f-city">المدينة والحي <span class="f-opt">(اختياري)</span></label>
+        <div style="display:flex;gap:8px">
+          <select class="f-select" id="f-city" style="flex:0 0 42%">
+            <option value="">المدينة</option>
+            <option>الرياض</option><option>جدة</option><option>مكة المكرمة</option>
+            <option>المدينة المنورة</option><option>الدمام</option><option>الخبر</option>
+            <option>بريدة</option><option>عنيزة</option><option>الرس</option><option>البكيرية</option>
+            <option>المذنب</option><option>حائل</option><option>تبوك</option><option>أبها</option>
+            <option>جازان</option><option>الطائف</option><option>الأحساء</option>
+            <option>الجبيل</option><option>نجران</option><option>ينبع</option>
+          </select>
+          <div style="flex:1;position:relative">
+            <input type="text" class="f-input" id="f-district" placeholder="ابحث عن الحي..." autocomplete="off" list="district-list">
+            <datalist id="district-list"></datalist>
+          </div>
+        </div>
+      </div>
+
       <div id="more">
         <div class="f-row">
           <label class="f-label" for="f-interest">الاهتمام / نوع العقار <span class="f-opt">(اختياري)</span></label>
@@ -188,6 +207,36 @@ body{background:var(--bg);color:var(--text);display:flex;flex-direction:column;a
   window.saveWho=function(){ var n=$('who-name').value.trim(); if(!n){ $('who-name').focus(); return; } lsSet(EMP_KEY,n); showEmp(); $('who').classList.remove('open'); $('f-phone').focus(); };
   $('who-name').addEventListener('keydown',function(e){ if(e.key==='Enter') saveWho(); });
 
+  /* ── بيانات الأحياء ── */
+  var DISTRICTS = {
+    'الرياض':['النرجس','الياسمين','الملقا','القيروان','العارض','المونسية','السليمانية','العليا','حطين','الرمال','الشفا','الغدير','التعاون','الواحة','الوادي','المرسلات','المربع','الصحافة','الازدهار','القادسية','النخيل','الروضة','الربيع','الصفا','الخليج','بدر','الدار البيضاء','الوزارات','العقيق','المصيف','الملك فهد','طويق','الورود','الحائر','الدرعية'],
+    'جدة':['الروضة','الشاطئ','الزهراء','المحمدية','الصفا','السلامة','الربوة','البوادي','الأمير فواز','العزيزية','المرجان','الفيحاء','الحمراء','الواجهة البحرية','ابحر الشمالية','ابحر الجنوبية','النزهة','الجامعة'],
+    'مكة المكرمة':['العزيزية','النوارية','الشوقية','الزاهر','أجياد','المعابدة','العتيبية','الهجرة','ججام'],
+    'المدينة المنورة':['العزيزية','قربان','الملك فهد','العوالي','طيبة','الحرة الشرقية','سلع','بني حارثة','الدويخلة'],
+    'الدمام':['شاطئ الدمام','العزيزية','الدوحة','الحمراء','الشاطئ','الفيصلية','غرناطة','الربيع','الواجهة البحرية','المزروعية','النور'],
+    'الخبر':['العقربية','الثقبة','الراكة','اليرموك','الواجهة البحرية','السلام','الخزامى','الإسكان','العليا','الصفا','الكورنيش'],
+    'بريدة':['الخير','الربوة','الملك فهد','السلي','النهضة','الشفاء','الروضة','الغدير','المنار','السويدي','الحزيمية','السلام','الوسيطاء','العودة','خبيب','المصيف','البلد'],
+    'عنيزة':['الخزامى','الربوة','الصفاء','الورود','اليرموك','البلد','المطلع','المنار','الإسكان'],
+    'الرس':['البلد','المحمدية','الشرقية','الغربية','الشمالية'],
+    'البكيرية':['البلد','الوسط','الشمالي'],
+    'المذنب':['المركز','الحي الغربي'],
+    'حائل':['الحائر','التلفزيون','الموسى','الملك فهد','السلامة','الصناعية'],
+    'تبوك':['البندرية','الواحة','الورود','الملك فهد','المروج','الربوة'],
+    'أبها':['الوسط','المحلة','المصيف','السد','الربوة','الموسى'],
+    'جازان':['الكورنيش','الروضة','المحمدية','العزيزية'],
+    'الطائف':['الفيصلية','الواحة','الملك فهد','السلامة','الشهداء'],
+    'الأحساء':['الهفوف','المبرز','العيون','الجفر'],
+    'الجبيل':['شاطئ الجبيل','الفناتير','الروضة','الواجهة البحرية'],
+    'نجران':['الحضن','العزيزية','الملك فهد'],
+    'ينبع':['الشرم','الصناعية','الورود']
+  };
+  function fillDistricts(city){
+    var list=$('district-list');
+    var opts=DISTRICTS[city]||[];
+    list.innerHTML=opts.map(function(d){return '<option value="'+d+'">';}).join('');
+  }
+  $('f-city').addEventListener('change',function(){ fillDistricts(this.value); $('f-district').value=''; $('f-district').focus(); });
+
   /* ── أنواع الإدخال ── */
   var urlType=SharkClients.normType(params.get('type')||'');
   if(EMP_TYPES.indexOf(urlType)>-1) _type=urlType;
@@ -247,10 +296,16 @@ body{background:var(--bg);color:var(--text);display:flex;flex-direction:column;a
 
     var offerId=$('f-offer').value;
     var offer=offerId?_offers.find(function(o){return o.id===offerId;}):null;
+    var cityVal=$('f-city').value.trim(), distVal=$('f-district').value.trim();
+    var locationStr=cityVal&&distVal?cityVal+'، حي '+distVal:cityVal||distVal;
+    var interestVal=$('f-interest').value.trim();
+    if(locationStr && !interestVal) interestVal=locationStr;
+    else if(locationStr) interestVal=locationStr+' — '+interestVal;
     var res=await SharkClients.save({
       name:$('f-name').value.trim()||'بدون اسم',
       phone:phone, type:_type,
-      interest:$('f-interest').value.trim(),
+      interest:interestVal,
+      city:cityVal, district:distVal,
       note:$('f-note').value.trim(),
       offerId:offerId||'', offerName:offer?(offer.ar||offer.name||''):'',
       employee:emp(), source:'employee'
