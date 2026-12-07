@@ -319,15 +319,27 @@ button,input,select,textarea{font-family:'IBM Plex Sans Arabic','Cairo',sans-ser
 
     <section class="sec" id="s-units">
       <div class="sec-h">
-        <div><div class="sec-tag" id="units-tag">قائمة القطع</div><div class="sec-t" id="units-title">القطع المتاحة</div></div>
-        <select id="sort" onchange="renderUnits()" style="padding:7px 12px;border-radius:12px;border:1px solid var(--border2);background:var(--surface);color:var(--ink);font-size:12px">
-          <option value="no">ترتيب حسب الرقم</option>
-          <option value="price">الأقل سعراً</option>
-          <option value="area">الأكبر مساحة</option>
-        </select>
+        <div>
+          <div class="sec-tag" id="units-tag">القطع المتاحة</div>
+          <div class="sec-t">جدول القطع</div>
+        </div>
+        <button id="units-toggle" onclick="toggleUnits()" style="display:flex;align-items:center;gap:7px;padding:9px 16px;border-radius:20px;border:1px solid var(--border2);background:var(--surface);color:var(--accent);font-size:13px;font-weight:600;cursor:pointer;transition:.15s">
+          <svg id="units-toggle-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 9l6 6 6-6"/></svg>
+          <span id="units-toggle-lbl">عرض الجدول</span>
+        </button>
       </div>
-      <div style="overflow-x:auto"><table class="utbl" id="units-tbl"><thead><tr id="units-head"></tr></thead><tbody id="units"></tbody></table></div>
-      <button class="more-btn" id="more" style="display:none" onclick="_shown+=24;renderUnits()">عرض المزيد</button>
+      <div id="units-wrap" style="display:none">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap">
+          <select id="sort" onchange="renderUnits()" style="padding:7px 12px;border-radius:12px;border:1px solid var(--border2);background:var(--surface);color:var(--ink);font-size:12px">
+            <option value="no">ترتيب حسب الرقم</option>
+            <option value="price">الأقل سعراً</option>
+            <option value="area">الأكبر مساحة</option>
+          </select>
+          <span id="units-count" style="font-size:12px;color:var(--muted)"></span>
+        </div>
+        <div style="overflow-x:auto;border-radius:14px;border:1px solid var(--border)"><table class="utbl" id="units-tbl" style="border:none;border-radius:0"><thead><tr id="units-head"></tr></thead><tbody id="units"></tbody></table></div>
+        <button class="more-btn" id="more" style="display:none" onclick="_shown+=50;renderUnits()">عرض المزيد</button>
+      </div>
     </section>
 
     <section class="sec" id="s-about">
@@ -407,7 +419,7 @@ button,input,select,textarea{font-family:'IBM Plex Sans Arabic','Cairo',sans-ser
   var PHONE='966539997060';
   var SP=window.SharkProjects, ST=SP.STATUS;
   var P=null, K=null, MEDIA={plan:null,gallery:[]};
-  var _st='all', _q='', _sel=null, _shown=24, _mode='book';
+  var _st='available', _q='', _sel=null, _shown=50, _mode='book';
   var _planMap=null, _planMarkers={}, _geo=null, PM=window.SharkPlotMap, _baseL=null, _baseK='light';
 
   function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
@@ -613,22 +625,30 @@ button,input,select,textarea{font-family:'IBM Plex Sans Arabic','Cairo',sans-ser
     if(open) openUnit(uid);
   }
 
+  var _unitsOpen=false;
+  window.toggleUnits=function(){
+    _unitsOpen=!_unitsOpen;
+    $('units-wrap').style.display=_unitsOpen?'block':'none';
+    $('units-toggle-lbl').textContent=_unitsOpen?'إخفاء الجدول':'عرض الجدول';
+    $('units-toggle-icon').style.transform=_unitsOpen?'rotate(180deg)':'';
+    if(_unitsOpen) renderUnits();
+  };
+
   window.renderUnits=function(){
+    if(!_unitsOpen) return;
     var list=P.units.filter(match), sort=$('sort').value;
     if(sort==='price') list.sort(function(a,b){return (SP.num(a.price)||1e15)-(SP.num(b.price)||1e15);});
     else if(sort==='area') list.sort(function(a,b){return SP.num(b.area)-SP.num(a.area);});
-    var titles={all:'كل ال'+K.units,available:'ال'+K.units+' المتاحة',reserved:'ال'+K.units+' المحجوزة',sold:'ال'+K.units+' المباعة'};
-    $('units-title').textContent=titles[_st]+' ('+list.length+')';
+    var avCount=P.units.filter(function(u){return stOf(u)==='available';}).length;
+    $('units-tag').textContent=avCount+' '+K.unit+' متاحة';
+    if($('units-count')) $('units-count').textContent='يعرض '+Math.min(list.length,_shown)+' من '+list.length;
     if(!list.length){
-      $('units').innerHTML='<tr><td colspan="6" style="padding:28px;text-align:center;color:var(--muted);font-size:13px">لا توجد '+K.units+' مطابقة</td></tr>';
+      $('units').innerHTML='<tr><td colspan="7" style="padding:28px;text-align:center;color:var(--muted);font-size:13px">لا توجد '+K.units+' مطابقة</td></tr>';
       $('units-head').innerHTML=''; $('more').style.display='none'; return;
     }
-    /* detect which columns have data */
-    var slice=list.slice(0,_shown);
     var hasBlock=list.some(function(u){return u.block;});
     var hasType=list.some(function(u){return u.type;});
     var hasStreet=list.some(function(u){return u.street;});
-    var hasPrice=list.some(function(u){return u.price&&stOf(u)==='available';});
     $('units-head').innerHTML='<th>'+K.unit+'</th>'
       +(hasBlock?'<th>البلوك</th>':'')
       +'<th>المساحة</th>'
@@ -636,10 +656,10 @@ button,input,select,textarea{font-family:'IBM Plex Sans Arabic','Cairo',sans-ser
       +(hasStreet?'<th>الشارع</th>':'')
       +'<th>الحالة</th>'
       +'<th>السعر</th>';
-    $('units').innerHTML=slice.map(function(u){
+    $('units').innerHTML=list.slice(0,_shown).map(function(u){
       var st=stOf(u), c=ST[st];
       return '<tr onclick="pickUnit(\''+esc(u.id)+'\')">'
-        +'<td class="td-no">'+esc(u.no||'—')+(u.block&&!hasBlock?'<small>بلوك '+esc(u.block)+'</small>':'')+'</td>'
+        +'<td class="td-no">'+esc(u.no||'—')+'</td>'
         +(hasBlock?'<td style="color:var(--muted);font-size:12px">'+(u.block?esc(u.block):'—')+'</td>':'')
         +'<td>'+(u.area?SP.fmtNum(u.area)+' م²':'—')+'</td>'
         +(hasType?'<td style="color:var(--muted);font-size:12px">'+(u.type?esc(u.type):'—')+'</td>':'')
