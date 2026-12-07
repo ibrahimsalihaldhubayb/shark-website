@@ -108,19 +108,24 @@ button,input,select,textarea{font-family:'IBM Plex Sans Arabic','Cairo',sans-ser
 .tile.sel{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-light)}
 .tile.dim{opacity:.15}
 
-/* ── UNITS ── */
-.units{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
-.uc{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:14px;cursor:pointer;transition:.18s}
-.uc:hover{border-color:rgba(124,94,54,.4);transform:translateY(-2px);box-shadow:0 4px 16px rgba(22,20,15,.08)}
-.uc-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
-.uc-no{font-size:15px;font-weight:700;color:var(--ink)}
-.uc-no small{font-size:11px;color:var(--muted);font-weight:500;margin-right:5px}
+/* ── UNITS TABLE ── */
+.utbl{width:100%;border-collapse:collapse;background:var(--surface);border-radius:14px;overflow:hidden;border:1px solid var(--border)}
+.utbl thead tr{background:var(--bg);border-bottom:2px solid var(--border)}
+.utbl th{padding:10px 14px;font-size:11px;font-weight:700;color:var(--muted);text-align:right;white-space:nowrap;letter-spacing:.04em}
+.utbl tbody tr{border-bottom:1px solid var(--border);cursor:pointer;transition:.15s}
+.utbl tbody tr:last-child{border-bottom:none}
+.utbl tbody tr:hover{background:var(--accent-light)}
+.utbl td{padding:12px 14px;font-size:13px;color:var(--ink);vertical-align:middle}
+.utbl td.td-no{font-weight:700;font-size:14px}
+.utbl td.td-no small{font-size:10px;color:var(--muted);font-weight:500;display:block;margin-top:1px}
+.utbl td.td-price{font-weight:700;color:var(--accent);font-size:13px;white-space:nowrap}
+.utbl td.td-price.call{font-size:12px;color:var(--muted)}
 .pill{padding:3px 9px;border-radius:10px;font-size:11px;font-weight:600}
-.uc-meta{display:flex;gap:10px;font-size:12px;color:var(--muted);flex-wrap:wrap}
-.uc-price{font-size:15px;font-weight:700;color:var(--accent);margin-top:8px}
 .more-btn{display:block;margin:14px auto 0;padding:9px 24px;border-radius:20px;border:1px solid var(--border2);background:var(--surface);color:var(--ink);font-size:13px;font-weight:600;cursor:pointer;transition:.15s}
 .more-btn:hover{border-color:var(--accent);color:var(--accent)}
 .empty{padding:28px 10px;text-align:center;color:var(--muted);font-size:13px;background:var(--surface);border:1px dashed var(--border2);border-radius:14px}
+/* legacy – keep for grid-plan tiles */
+.uc-no{font-size:15px;font-weight:700;color:var(--ink)}
 
 /* ── ABOUT ── */
 .about{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:20px}
@@ -321,7 +326,7 @@ button,input,select,textarea{font-family:'IBM Plex Sans Arabic','Cairo',sans-ser
           <option value="area">الأكبر مساحة</option>
         </select>
       </div>
-      <div class="units" id="units"></div>
+      <div style="overflow-x:auto"><table class="utbl" id="units-tbl"><thead><tr id="units-head"></tr></thead><tbody id="units"></tbody></table></div>
       <button class="more-btn" id="more" style="display:none" onclick="_shown+=24;renderUnits()">عرض المزيد</button>
     </section>
 
@@ -453,7 +458,7 @@ button,input,select,textarea{font-family:'IBM Plex Sans Arabic','Cairo',sans-ser
 
     $('p-desc').textContent=P.desc||'';
     $('p-desc').style.display=P.desc?'block':'none';
-    $('p-feats').innerHTML=(P.features||[]).map(function(f){return '<span class="feat">✓ '+esc(f)+'</span>';}).join('');
+    $('p-feats').innerHTML=(P.features||[]).map(function(f){var t=typeof f==='string'?f:(f&&(f.text||f.name||f.label||f.value||''));return t?'<span class="feat">✓ '+esc(t)+'</span>':'';}).join('');
     if(P.partner) $('p-partner-v').textContent=P.partner; else $('p-partner').style.display='none';
 
     $('cta-name').textContent=P.name;
@@ -614,14 +619,35 @@ button,input,select,textarea{font-family:'IBM Plex Sans Arabic','Cairo',sans-ser
     else if(sort==='area') list.sort(function(a,b){return SP.num(b.area)-SP.num(a.area);});
     var titles={all:'كل ال'+K.units,available:'ال'+K.units+' المتاحة',reserved:'ال'+K.units+' المحجوزة',sold:'ال'+K.units+' المباعة'};
     $('units-title').textContent=titles[_st]+' ('+list.length+')';
-    if(!list.length){ $('units').innerHTML='<div class="empty" style="grid-column:1/-1">لا توجد '+K.units+' مطابقة</div>'; $('more').style.display='none'; return; }
-    $('units').innerHTML=list.slice(0,_shown).map(function(u){
+    if(!list.length){
+      $('units').innerHTML='<tr><td colspan="6" style="padding:28px;text-align:center;color:var(--muted);font-size:13px">لا توجد '+K.units+' مطابقة</td></tr>';
+      $('units-head').innerHTML=''; $('more').style.display='none'; return;
+    }
+    /* detect which columns have data */
+    var slice=list.slice(0,_shown);
+    var hasBlock=list.some(function(u){return u.block;});
+    var hasType=list.some(function(u){return u.type;});
+    var hasStreet=list.some(function(u){return u.street;});
+    var hasPrice=list.some(function(u){return u.price&&stOf(u)==='available';});
+    $('units-head').innerHTML='<th>'+K.unit+'</th>'
+      +(hasBlock?'<th>البلوك</th>':'')
+      +'<th>المساحة</th>'
+      +(hasType?'<th>النوع</th>':'')
+      +(hasStreet?'<th>الشارع</th>':'')
+      +'<th>الحالة</th>'
+      +'<th>السعر</th>';
+    $('units').innerHTML=slice.map(function(u){
       var st=stOf(u), c=ST[st];
-      return '<div class="uc" onclick="pickUnit(\''+esc(u.id)+'\')">'
-        +'<div class="uc-top"><div class="uc-no">'+esc(uLabel(u))+(u.block?'<small>بلوك '+esc(u.block)+'</small>':'')+'</div><span class="pill" style="background:'+c.bg+';color:'+c.color+'">'+c.label+'</span></div>'
-        +'<div class="uc-meta">'+(u.area?'<span>📐 '+SP.fmtNum(u.area)+' م²</span>':'')+(u.type?'<span>🏷️ '+esc(u.type)+'</span>':'')+(u.street?'<span>🛣️ شارع '+esc(u.street)+' م</span>':'')+(u.facing?'<span>🧭 '+esc(u.facing)+'</span>':'')+(u.beds?'<span>🛏 '+esc(u.beds)+' غرف</span>':'')+'</div>'
-        +(st==='available'?(u.price?'<div class="uc-price">'+SP.fmtPrice(u.price)+'</div>':'<div class="uc-price" style="font-size:13px;font-weight:600">السعر عند التواصل</div>'):'')
-        +'</div>';
+      return '<tr onclick="pickUnit(\''+esc(u.id)+'\')">'
+        +'<td class="td-no">'+esc(u.no||'—')+(u.block&&!hasBlock?'<small>بلوك '+esc(u.block)+'</small>':'')+'</td>'
+        +(hasBlock?'<td style="color:var(--muted);font-size:12px">'+(u.block?esc(u.block):'—')+'</td>':'')
+        +'<td>'+(u.area?SP.fmtNum(u.area)+' م²':'—')+'</td>'
+        +(hasType?'<td style="color:var(--muted);font-size:12px">'+(u.type?esc(u.type):'—')+'</td>':'')
+        +(hasStreet?'<td style="color:var(--muted);font-size:12px">'+(u.street?esc(u.street)+' م':'—')+'</td>':'')
+        +'<td><span class="pill" style="background:'+c.bg+';color:'+c.color+'">'+c.label+'</span></td>'
+        +'<td class="td-price'+(st!=='available'?' call':'')+'">'+
+          (st==='available'?(u.price?SP.fmtPrice(u.price):'عند التواصل'):'—')+'</td>'
+        +'</tr>';
     }).join('');
     $('more').style.display=list.length>_shown?'block':'none';
   };
