@@ -9,7 +9,6 @@
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="tokens.css">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-<link href="https://api.mapbox.com/mapbox-gl-js/v3.11.0/mapbox-gl.css" rel="stylesheet">
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
 <script src="clients.js"></script>
@@ -293,25 +292,13 @@ body.list #fabs,body.list #legend{display:none!important}
   function $(id){return document.getElementById(id);}
 
   /* ── MAP ── */
-  var map=L.map('map',{zoomControl:false,attributionControl:true,maxZoom:22}).setView([24.3,45.2],6);
-  map.attributionControl.setPrefix('<a href="https://www.mapbox.com/" target="_blank">© Mapbox</a>');
+  var map=L.map('map',{zoomControl:false,attributionControl:true,maxZoom:20}).setView([24.3,45.2],6);
+  map.attributionControl.setPrefix('');
   var BL={}, _base='light';
-  function _mbLayer(style,tk){
-    return L.tileLayer(
-      'https://api.mapbox.com/styles/v1/'+style+'/tiles/256/{z}/{x}/{y}@2x?access_token='+tk,
-      {tileSize:256,zoomOffset:0,maxZoom:22,attribution:'© <a href="https://www.mapbox.com/">Mapbox</a> © <a href="https://www.openstreetmap.org/">OpenStreetMap</a>'}
-    );
-  }
-  function _initBasemap(tk){
-    if(tk){
-      BL.light=_mbLayer('mapbox/light-v11',tk);
-      BL.sat=_mbLayer('mapbox/satellite-streets-v12',tk);
-    } else {
-      BL.light=L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',{subdomains:'abcd',maxZoom:20,attribution:'© <a href="https://carto.com/">CARTO</a> © <a href="https://www.openstreetmap.org/">OpenStreetMap</a>'});
-      BL.sat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'© Esri'});
-    }
-    BL.light.addTo(map);
-  }
+  BL.light=L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',{subdomains:'abcd',maxZoom:20,attribution:'© <a href="https://carto.com/">CARTO</a> © <a href="https://www.openstreetmap.org/">OSM</a>'});
+  BL.sat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'© Esri'});
+  BL.light.addTo(map);
+  function _initBasemap(){}
   window.toggleLayers=function(){
     if(!BL.light) return;
     map.removeLayer(BL[_base]); _base=_base==='light'?'sat':'light'; BL[_base].addTo(map);
@@ -665,10 +652,6 @@ body.list #fabs,body.list #legend{display:none!important}
   if(!firebase.apps.length) firebase.initializeApp(_cfg);
   var _db=firebase.firestore();
 
-  var pToken=_db.collection('config').doc('app').get()
-    .then(function(d){ return (d.exists&&d.data().mapboxToken)||localStorage.getItem('shark_mapbox_token')||''; })
-    .catch(function(){ return localStorage.getItem('shark_mapbox_token')||''; });
-
   var pOffers=_db.collection('offers').get({source:'server'})
     .then(function(snap){
       _offers=snap.docs.map(function(d){return d.data();})
@@ -682,9 +665,7 @@ body.list #fabs,body.list #legend{display:none!important}
 
   var pProjects=SP?SP.loadPublished().then(function(l){_projects=l;}).catch(function(){}):Promise.resolve();
 
-  Promise.all([pToken,pOffers,pProjects]).then(function(r){
-    var tk=r[0]||'';
-    _initBasemap(tk);
+  Promise.all([pOffers,pProjects]).then(function(){
     var qs=new URLSearchParams(location.search), f=qs.get('filter'), pid=qs.get('project');
     if(f){ var b=document.querySelector('#chips .chip[data-f="'+f+'"]'); if(b){ _filter=f; document.querySelectorAll('#chips .chip').forEach(function(c){c.classList.toggle('on',c===b);}); } }
     rebuild();
