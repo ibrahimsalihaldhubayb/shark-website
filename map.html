@@ -307,7 +307,7 @@ body.list #fabs,body.list #legend{display:none!important}
       BL.light=_mbLayer('mapbox/light-v11',tk);
       BL.sat=_mbLayer('mapbox/satellite-streets-v12',tk);
     } else {
-      BL.light=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/">OpenStreetMap</a>'});
+      BL.light=L.tileLayer('https://tiles.stadiamaps.com/tiles/alidade_smooth/{z}/{x}/{y}{r}.png',{maxZoom:20,attribution:'© <a href="https://stadiamaps.com/">Stadia Maps</a> © <a href="https://www.openstreetmap.org/">OpenStreetMap</a>'});
       BL.sat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'© Esri'});
     }
     BL.light.addTo(map);
