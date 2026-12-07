@@ -526,7 +526,7 @@ body.list #fabs,body.list #legend{display:none!important}
       +'<div class="nm">'+esc(d.ar||d.name||'عرض عقاري')+'</div>'
       +'<div class="lc">📍 '+esc((d.city||'')+(d.district?' · '+d.district:''))+'</div>'
       +((d.area||d.beds)?'<div class="oc-meta">'+(d.area?'<span>📐 '+esc(d.area)+' م²</span>':'')+(d.beds?'<span>🛏 '+esc(d.beds)+'</span>':'')+'</div>':'')
-      +(d.price?'<div class="oc-price">'+fmt(d.price)+'</div>':'')
+      +'<div class="oc-price">'+(d.price?fmt(d.price):'عند الاتصال')+'</div>'
       +'</div>'
       +'<div class="acts"><button class="b-pri" onclick="showMod(\''+esc(d.id)+'\')">تفاصيل العرض</button>'
       +'<button class="b-wa" onclick="waOffer(\''+esc(d.ar||d.name||'')+'\')">'+WA_SVG+'</button></div>';
@@ -579,7 +579,7 @@ body.list #fabs,body.list #legend{display:none!important}
         +'<div class="lv-img'+(d.coverImg?'':' logo')+'" style="'+(d.coverImg?'':'background:#fff')+'"><img src="'+(d.coverImg?esc(d.coverImg):'logo.png')+'" loading="lazy"></div>'
         +'<div class="lv-info"><div class="tag">عروض شارك · '+(TL[d.type]||d.type||'عقار')+'</div><div class="nm">'+esc(d.ar||d.name||'عرض عقاري')+'</div>'
         +'<div class="lc">📍 '+esc((d.city||'')+(d.district?' · '+d.district:''))+'</div>'
-        +(d.price?'<div class="oc-price" style="font-size:13px">'+fmt(d.price)+'</div>':'')+'</div></div>';
+        +'<div class="oc-price" style="font-size:13px">'+(d.price?fmt(d.price):'عند الاتصال')+'</div>'+'</div></div>';
     }
     $('listview').innerHTML=(!_items.length?'<div class="lv-empty">لا توجد نتائج</div>':'')
       +(pr.length?'<div class="lv-h">مشاريع الشركاء ('+pr.length+')</div><div class="lv-grid">'+pr.map(card).join('')+'</div>':'')
@@ -638,7 +638,7 @@ body.list #fabs,body.list #legend{display:none!important}
       +'<div style="font-size:17px;font-weight:800;margin-bottom:6px">'+esc(o.ar||o.name||'')+'</div>'
       +'<div style="font-size:13px;color:var(--gold);margin-bottom:14px">📍 '+esc((o.city||'')+(o.district?' — '+o.district:''))+'</div>'
       +'<div class="od-stats">'
-      +(o.price?'<div class="od-s"><div class="od-sv">'+fmt(o.price)+'</div><div class="od-sk">السعر</div></div>':'')
+      +'<div class="od-s"><div class="od-sv">'+(o.price?fmt(o.price):'عند الاتصال')+'</div><div class="od-sk">السعر</div></div>'
       +(o.area?'<div class="od-s"><div class="od-sv">'+o.area+' م²</div><div class="od-sk">المساحة</div></div>':'')
       +(o.beds?'<div class="od-s"><div class="od-sv">'+o.beds+'</div><div class="od-sk">غرف</div></div>':'')
       +'</div>'

@@ -142,7 +142,10 @@
   ];
   function typeOf(id) { for (var i = 0; i < TYPES.length; i++) if (TYPES[i].id === id) return TYPES[i]; return TYPES[0]; }
   function fmt(n) { return Number(n).toLocaleString("en-US"); }
-  function money(n, per) { return '<span class="sk-price"><span class="sk-num">' + fmt(n) + "</span><small>ر.س" + (per ? " / " + per : "") + "</small></span>"; }
+  function money(n, per) {
+    if (!n) return '<span class="sk-price sk-price--call">عند الاتصال</span>';
+    return '<span class="sk-price"><span class="sk-num">' + fmt(n) + "</span><small>ر.س" + (per ? " / " + per : "") + "</small></span>";
+  }
   function offerById(id) { for (var i = 0; i < OFFERS.length; i++) if (OFFERS[i].id === id) return OFFERS[i]; return OFFERS[0]; }
   var WA = "https://wa.me/966500000000";
 
@@ -281,9 +284,9 @@
       '<div class="sk-detail"><div><div class="sk-detail__media" data-sk="main">' + photo(o.type, o.v) + '<span class="sk-badge">' + icon(t.icon, 14) + t.one + " · " + o.deal + "</span></div>" +
       '<div class="sk-thumbs">' + thumbs + "</div></div>" +
       '<div class="sk-detail__body"><div><span class="sk-card__type">' + t.one + " " + o.deal + '</span><h2 class="sk-detail__title">' + o.title + '</h2><div class="sk-meta">' + icon("map-pin", 16) + o.city + "، " + o.district + "</div></div>" +
-      '<div class="sk-facts"><div><span>السعر</span><b>' + '<span class="sk-num">' + fmt(o.price) + "</span> ر.س" + (o.per ? " / " + o.per : "") + "</b></div>" +
+      '<div class="sk-facts"><div><span>السعر</span><b>' + (o.price ? '<span class="sk-num">' + fmt(o.price) + "</span> ر.س" + (o.per ? " / " + o.per : "") : "عند الاتصال") + "</b></div>" +
       '<div><span>المساحة</span><b><span class="sk-num">' + fmt(o.area) + "</span> م²</b></div>" +
-      "<div><span>" + (o.per ? "الإيجار للمتر" : "سعر المتر") + '</span><b><span class="sk-num">' + fmt(Math.round(o.price / o.area)) + "</span> ر.س</b></div>" +
+      (o.price && o.area ? "<div><span>" + (o.per ? "الإيجار للمتر" : "سعر المتر") + '</span><b><span class="sk-num">' + fmt(Math.round(o.price / o.area)) + "</span> ر.س</b></div>" : "") +
       '<div><span>الحالة</span><b style="color:var(--success)">متاح</b></div></div>' +
       '<p class="sk-detail__desc">' + o.desc + "</p>" +
       '<ul class="sk-feats">' + o.feats.map(function (f) { return "<li>" + icon("check", 18) + f + "</li>"; }).join("") + "</ul>" +
@@ -298,7 +301,7 @@
     return '<div class="sk-dialog sk-dialog--form' + (opts.static ? " sk-dialog--static" : "") + '" role="dialog" aria-modal="true" aria-label="سجّل اهتمامك"><div class="sk-sheet__grab"></div>' +
       '<div class="sk-dialog__bar"><span></span><button class="sk-btn sk-btn--icon" data-sk-act="close" aria-label="إغلاق">' + icon("close") + "</button></div>" +
       '<form class="sk-form" novalidate data-sk="form"><div class="sk-form__head"><h3>سجّل اهتمامك</h3><p>اترك بياناتك ويتواصل معك مستشار شارك بخصوص هذا العرض.</p></div>' +
-      '<div class="sk-form__ref"><span class="sk-mini">' + photo(o.type, o.v) + "</span><div><b>" + o.title + "</b><span>" + t.one + " · " + o.city + "، " + o.district + " · " + '<span class="sk-num">' + fmt(o.price) + "</span> ر.س</span></div></div>" +
+      '<div class="sk-form__ref"><span class="sk-mini">' + photo(o.type, o.v) + "</span><div><b>" + o.title + "</b><span>" + t.one + " · " + o.city + "، " + o.district + " · " + (o.price ? '<span class="sk-num">' + fmt(o.price) + "</span> ر.س" : "عند الاتصال") + "</span></div></div>" +
       field("name", "الاسم", "", '<span class="sk-input">' + icon("user") + '<input id="sk-name" name="name" autocomplete="name" placeholder="الاسم الكامل" value="' + (opts.name || "") + '"></span>', "اكتب اسمك من فضلك", opts.errName) +
       field("phone", "رقم الجوال", "", '<span class="sk-input" dir="ltr"><span class="sk-input__pre">+966</span><input id="sk-phone" name="phone" inputmode="tel" autocomplete="tel-national" placeholder="5X XXX XXXX" dir="ltr" style="text-align:left" value="' + (opts.phone || "") + '">' + icon("phone") + "</span>", "أدخل رقم جوال سعودي يبدأ بـ 5 (9 أرقام)", opts.errPhone) +
       field("notes", "ملاحظات", " (اختياري)", '<span class="sk-input sk-input--area">' + icon("note") + '<textarea id="sk-notes" name="notes" rows="3" placeholder="مثال: أفضّل التواصل مساءً، أو أرغب بزيارة العقار"></textarea></span>', "", false) +
@@ -398,6 +401,7 @@
       .concat(PROJECTS.map(function (p) { return { kind: "project", id: p.id, type: "project", u: proj(p.lon, p.lat), p: p }; }));
   }
   function shortPrice(n, per) {
+    if (!n) return "<span>عند الاتصال</span>";
     var t = n >= 1e6 ? '<span class="sk-num">' + String(+(n / 1e6).toFixed(2)) + "</span> مليون" : '<span class="sk-num">' + Math.round(n / 1000) + "</span> ألف";
     return "<span>" + t + (per ? " / سنة" : "") + "</span>";
   }
