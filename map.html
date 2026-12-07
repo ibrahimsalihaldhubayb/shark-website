@@ -303,8 +303,13 @@ body.list #fabs,body.list #legend{display:none!important}
     );
   }
   function _initBasemap(tk){
-    BL.light=_mbLayer('mapbox/light-v11',tk);
-    BL.sat=_mbLayer('mapbox/satellite-streets-v12',tk);
+    if(tk){
+      BL.light=_mbLayer('mapbox/light-v11',tk);
+      BL.sat=_mbLayer('mapbox/satellite-streets-v12',tk);
+    } else {
+      BL.light=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/">OpenStreetMap</a>'});
+      BL.sat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'© Esri'});
+    }
     BL.light.addTo(map);
   }
   window.toggleLayers=function(){
