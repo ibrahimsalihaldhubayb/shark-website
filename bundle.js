@@ -279,7 +279,7 @@
     var t = typeOf(o.type);
     var thumbs = [0, 1, 2, 3].map(function (i) { return '<button data-sk-act="thumb" data-v="' + ((o.v + i) % 4) + '" aria-current="' + (i === 0) + '" aria-label="صورة ' + (i + 1) + '">' + photo(o.type, (o.v + i) % 4) + "</button>"; }).join("");
     return '<div class="sk-dialog' + (opts.static ? " sk-dialog--static" : "") + '" role="dialog" aria-modal="true" aria-label="' + o.title + '" data-id="' + o.id + '">' +
-      '<div class="sk-sheet__grab"></div><div class="sk-dialog__bar"><span class="sk-badge sk-badge--soft">رقم العرض <span class="sk-num">' + o.id + "</span></span>" +
+      '<div class="sk-sheet__grab"></div><div class="sk-dialog__bar">' + (o.regaNo ? '<span class="sk-badge sk-badge--soft">رقم الإعلان <span class="sk-num">' + o.regaNo + '</span></span>' : '') +
       '<button class="sk-btn sk-btn--icon" data-sk-act="close" aria-label="إغلاق">' + icon("close") + "</button></div>" +
       '<div class="sk-detail"><div><div class="sk-detail__media" data-sk="main">' + photo(o.type, o.v) + '<span class="sk-badge">' + icon(t.icon, 14) + t.one + " · " + o.deal + "</span></div>" +
       '<div class="sk-thumbs">' + thumbs + "</div></div>" +
