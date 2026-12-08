@@ -155,6 +155,9 @@ body { margin:0; background:var(--surface-100); }
     _db.collection('offers').orderBy('_ts','desc').get()
       .then(function(snap){
         renderOffers(snap.docs.map(function(d){ return d.data(); }));
+        /* Auto-open offer from map link: index.html?offer=OFFER_ID */
+        var urlOffer = new URLSearchParams(location.search).get('offer');
+        if (urlOffer) setTimeout(function(){ openDetailOverlay(urlOffer); }, 100);
       })
       .catch(function(){ renderOffers([]); });
   }
