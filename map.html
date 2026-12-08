@@ -139,8 +139,12 @@ div.oc-img svg{opacity:.25}
 .oc-area{font-size:11px;color:#9b948c;background:#f5f0e8;border-radius:5px;padding:2px 7px}
 /* actions */
 .oc-acts{padding:10px 12px 13px;display:flex;gap:8px;border-top:1px solid rgba(22,20,15,.06)}
-.oc-btn-int{flex:1;padding:10px 0;background:#7c5e36;color:#fff;border:none;border-radius:10px;font-size:13px;font-weight:700;cursor:pointer;font-family:'IBM Plex Sans Arabic','Cairo',sans-serif}
-.oc-btn-int:active{opacity:.88}
+.oc-acts{flex-wrap:wrap}
+.oc-btn-view{flex:1 1 100%;display:flex;align-items:center;justify-content:center;padding:10px 0;background:#16140f;color:#fff;border-radius:10px;font-size:13px;font-weight:700;text-decoration:none;font-family:'IBM Plex Sans Arabic','Cairo',sans-serif;margin-bottom:6px}
+.oc-btn-view:active{opacity:.88}
+.oc-acts .oc-row2{display:flex;gap:8px;flex:1 1 100%}
+.oc-btn-int{flex:1;padding:9px 0;background:rgba(124,94,54,.12);color:#7c5e36;border:1.5px solid rgba(124,94,54,.25);border-radius:10px;font-size:12px;font-weight:700;cursor:pointer;font-family:'IBM Plex Sans Arabic','Cairo',sans-serif}
+.oc-btn-int:active{background:rgba(124,94,54,.2)}
 .oc-btn-wa{flex:0 0 42px;background:#25d366;color:#fff;border:none;border-radius:10px;display:flex;align-items:center;justify-content:center;cursor:pointer}
 .oc-btn-wa:active{opacity:.88}
 
@@ -551,9 +555,11 @@ body.list #fabs,body.list #legend{display:none!important}
       +'</div>'
       +'</div>'
       +'<div class="oc-acts">'
+      +'<a class="oc-btn-view" href="landing.html?id='+esc(d.id)+'&from=map" target="_blank">اطلع على العرض ←</a>'
+      +'<div class="oc-row2">'
       +'<button class="oc-btn-int" onclick="showInterest(\''+esc(d.id)+'\')">تسجيل اهتمام</button>'
       +'<button class="oc-btn-wa" aria-label="واتساب" onclick="waOffer(\''+esc(d.ar||d.name||'')+'\')">'+WA_SVG+'</button>'
-      +'</div>';
+      +'</div></div>';
     if(_offerPop) map.closePopup(_offerPop);
     _offerPop=L.popup({className:'ocard-pop',offset:[0,-38],maxWidth:272,minWidth:272,autoPan:true,
         autoPanPaddingTopLeft:L.point(12,220),autoPanPaddingBottomRight:L.point(70,30)})
