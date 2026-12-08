@@ -119,23 +119,30 @@ button,input{font-family:var(--font-sans,'IBM Plex Sans Arabic','Cairo',sans-ser
 .b-sec{background:#fff;color:var(--ink);border:1px solid rgba(0,0,0,.14)}
 .b-wa{flex:0 0 46px!important;background:#25d366;color:#fff;border:none;display:flex;align-items:center;justify-content:center}
 
-/* ── OFFER CARD AT EXACT LOCATION ── */
-.ocard-pop .leaflet-popup-content-wrapper{padding:0;border-radius:18px;overflow:hidden;box-shadow:0 16px 48px rgba(22,20,15,.2);border:1px solid rgba(124,94,54,.14);background:#fff}
+/* ── OFFER CARD POPUP ── */
+.ocard-pop .leaflet-popup-content-wrapper{padding:0;border-radius:18px;overflow:hidden;box-shadow:0 20px 56px rgba(22,20,15,.18),0 0 0 1px rgba(124,94,54,.1);border:none;background:#fff}
 .ocard-pop .leaflet-popup-tip-container{display:none}
-.ocard-pop .leaflet-popup-content{margin:0;width:260px!important;direction:rtl;text-align:right;line-height:1.5;font-family:'IBM Plex Sans Arabic','Cairo',sans-serif}
-.ocard-pop a.leaflet-popup-close-button{top:8px;left:8px;right:auto;width:28px;height:28px;border-radius:50%;background:rgba(22,20,15,.55);color:#fff;font:18px/28px Arial;text-align:center;z-index:2}
-.oc-img{display:block;width:100%;height:140px;object-fit:cover;background:var(--surface-100,#f6f3ee)}
-div.oc-img{display:flex;align-items:center;justify-content:center;background:#f6f3ee}
-div.oc-img img{width:80px;opacity:.35}
-.oc-body{padding:12px 14px 6px;display:flex;flex-direction:column;gap:4px;background:#fff}
-.oc-body .tag{font-size:10px;font-weight:600;color:var(--accent,#7c5e36);letter-spacing:.3px;text-transform:uppercase;background:rgba(124,94,54,.08);border-radius:6px;padding:2px 7px;display:inline-block;align-self:flex-start}
-.oc-body .nm{font-size:14px;font-weight:800;color:#16140f;line-height:1.3;margin-top:2px}
-.oc-body .lc{font-size:11px;color:#625b51}
-.oc-price{font-size:17px;font-weight:900;color:var(--accent,#7c5e36);letter-spacing:-.3px;margin-top:2px}
-.oc-meta{display:flex;gap:10px;font-size:11px;color:#625b51}
-.ocard-pop .acts{padding:10px 12px 12px;display:flex;gap:7px;background:#fff}
-.ocard-pop .b-pri{flex:1;padding:10px 0;background:var(--accent,#7c5e36);color:#fff;border:none;border-radius:11px;font-size:13px;font-weight:800;cursor:pointer;font-family:'IBM Plex Sans Arabic','Cairo',sans-serif}
-.ocard-pop .b-wa{flex:0 0 42px;background:#25d366;color:#fff;border:none;border-radius:11px;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.ocard-pop .leaflet-popup-content{margin:0;width:272px!important;direction:rtl;text-align:right;font-family:'IBM Plex Sans Arabic','Cairo',sans-serif;line-height:1.4}
+.ocard-pop a.leaflet-popup-close-button{top:8px;left:8px;right:auto;width:26px;height:26px;border-radius:50%;background:rgba(22,20,15,.5);color:#fff;font:17px/26px Arial;text-align:center;z-index:2;text-decoration:none}
+/* image */
+.oc-img{display:block;width:100%;height:148px;object-fit:cover;background:#f5f0e8}
+div.oc-img{display:flex;align-items:center;justify-content:center;background:linear-gradient(145deg,#f5f0e8 0%,#e8e0d0 100%)}
+div.oc-img svg{opacity:.25}
+/* body */
+.oc-body{padding:12px 14px 10px}
+.oc-type{display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:700;letter-spacing:.04em;color:#7c5e36;background:rgba(124,94,54,.09);border-radius:5px;padding:2px 8px;margin-bottom:7px}
+.oc-nm{font-size:14px;font-weight:800;color:#16140f;line-height:1.35;margin-bottom:4px}
+.oc-loc{font-size:11.5px;color:#625b51;display:flex;align-items:center;gap:3px;margin-bottom:8px}
+.oc-loc svg{flex-shrink:0;opacity:.7}
+.oc-row{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.oc-price{font-size:18px;font-weight:900;color:#7c5e36;letter-spacing:-.4px}
+.oc-area{font-size:11px;color:#9b948c;background:#f5f0e8;border-radius:5px;padding:2px 7px}
+/* actions */
+.oc-acts{padding:10px 12px 13px;display:flex;gap:8px;border-top:1px solid rgba(22,20,15,.06)}
+.oc-btn-int{flex:1;padding:10px 0;background:#7c5e36;color:#fff;border:none;border-radius:10px;font-size:13px;font-weight:700;cursor:pointer;font-family:'IBM Plex Sans Arabic','Cairo',sans-serif}
+.oc-btn-int:active{opacity:.88}
+.oc-btn-wa{flex:0 0 42px;background:#25d366;color:#fff;border:none;border-radius:10px;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.oc-btn-wa:active{opacity:.88}
 
 /* ── PLOT SHEET (bottom) ── */
 #sheet{position:fixed;z-index:2200;left:50%;bottom:0;transform:translate(-50%,105%);width:min(480px,100%);background:#fff;border-radius:20px 20px 0 0;box-shadow:0 -10px 40px rgba(0,0,0,.2);padding:16px 16px calc(14px + env(safe-area-inset-bottom));transition:transform .3s cubic-bezier(.32,.72,0,1);max-height:80vh;overflow:auto}
@@ -171,21 +178,30 @@ body.list #fabs,body.list #legend{display:none!important}
 .lv-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;justify-content:center}
 .lv-empty{text-align:center;padding:40px 10px;color:var(--sub);font-size:13px}
 
-/* ── OFFER MODAL ── */
-#mod-offer{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:9000;align-items:center;justify-content:center;padding:16px;backdrop-filter:blur(4px)}
-#mod-offer.open{display:flex}
-#mod-inner{background:#fff;border-radius:20px;padding:28px 24px;width:100%;max-width:460px;max-height:90vh;overflow-y:auto;position:relative;box-shadow:0 20px 60px rgba(0,0,0,.2)}
-#mod-close{position:absolute;top:12px;left:16px;background:none;border:none;color:#aaa;font-size:24px;cursor:pointer}
-.od-img{width:100%;height:200px;object-fit:cover;border-radius:12px;margin-bottom:14px}
-.od-noimg{width:100%;height:140px;border-radius:12px;background:linear-gradient(135deg,#f5f0e8,#ede8d8);display:flex;align-items:center;justify-content:center;font-size:40px;margin-bottom:14px}
-.od-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
-.od-s{background:#f7f5f0;border-radius:8px;padding:9px;text-align:center}
-.od-sv{font-size:13px;font-weight:700;color:#c8a96e}
-.od-sk{font-size:10px;color:#888;margin-top:2px}
-.btn-wa-od{width:100%;padding:12px;background:#25d366;color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:700;cursor:pointer;margin-bottom:8px;display:flex;align-items:center;justify-content:center}
-.btn-int-od{width:100%;padding:12px;background:linear-gradient(135deg,#c8972e,#d4a83c 55%,#ba8420);color:#1a1000;border:none;border-radius:8px;font-size:13px;font-weight:800;cursor:pointer}
-:root{--sub2:#888}
-#mod-body [style*="var(--sub)"]{color:#666!important}
+/* ── INTEREST MODAL ── */
+#int-modal{display:none;position:fixed;inset:0;background:rgba(22,20,15,.55);z-index:9000;align-items:flex-end;justify-content:center;padding-bottom:env(safe-area-inset-bottom);backdrop-filter:blur(3px)}
+#int-modal.open{display:flex}
+#int-box{background:#fff;border-radius:22px 22px 0 0;padding:24px 20px calc(20px + env(safe-area-inset-bottom));width:100%;max-width:480px;max-height:88vh;overflow-y:auto;position:relative}
+@media(min-width:520px){#int-modal{align-items:center;padding:16px}#int-box{border-radius:20px;max-height:90vh}}
+#int-grab{width:36px;height:4px;border-radius:2px;background:#e0dbd2;margin:0 auto 20px}
+.int-offer-row{display:flex;align-items:center;gap:10px;background:#f8f5ef;border-radius:12px;padding:10px 12px;margin-bottom:18px}
+.int-offer-img{width:48px;height:48px;border-radius:8px;object-fit:cover;background:#e8e0d0;flex-shrink:0}
+.int-offer-nm{font-size:13px;font-weight:700;color:#16140f;line-height:1.3}
+.int-offer-lc{font-size:11px;color:#8c8580;margin-top:2px}
+.int-title{font-size:17px;font-weight:800;color:#16140f;margin-bottom:4px}
+.int-sub{font-size:12px;color:#8c8580;margin-bottom:18px}
+.int-label{display:block;font-size:12px;font-weight:600;color:#5a5248;margin-bottom:5px}
+.int-inp{width:100%;padding:11px 13px;border:1.5px solid rgba(22,20,15,.14);border-radius:11px;font-size:14px;font-family:'IBM Plex Sans Arabic','Cairo',sans-serif;color:#16140f;outline:none;background:#fafaf8;margin-bottom:12px;box-sizing:border-box}
+.int-inp:focus{border-color:#7c5e36;background:#fff}
+.int-inp[dir="ltr"]{text-align:left}
+.int-btn{width:100%;padding:13px;background:#7c5e36;color:#fff;border:none;border-radius:12px;font-size:14px;font-weight:700;cursor:pointer;font-family:'IBM Plex Sans Arabic','Cairo',sans-serif;margin-top:4px}
+.int-btn:disabled{opacity:.6;cursor:default}
+.int-success{text-align:center;padding:20px 0 8px}
+.int-success svg{margin:0 auto 12px;display:block}
+.int-success .s-t{font-size:17px;font-weight:800;color:#16140f;margin-bottom:5px}
+.int-success .s-s{font-size:13px;color:#625b51;line-height:1.6}
+.int-close-row{position:absolute;top:14px;left:16px}
+.int-close-btn{background:none;border:none;cursor:pointer;color:#aaa;font-size:20px;line-height:1;padding:4px}
 
 #empty{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:1300;background:rgba(255,255,255,.95);border-radius:16px;padding:22px 26px;text-align:center;box-shadow:0 4px 24px rgba(0,0,0,.1);display:none;pointer-events:none}
 #empty b{display:block;font-size:15px;margin-bottom:4px}
@@ -243,10 +259,11 @@ body.list #fabs,body.list #legend{display:none!important}
 <div id="sheet"><div class="grab"></div><button class="x" onclick="closeSheet()">×</button><div id="sheet-body"></div></div>
 <div id="listview"></div>
 
-<div id="mod-offer" onclick="if(event.target===this)closeMod()">
-  <div id="mod-inner">
-    <button id="mod-close" onclick="closeMod()">×</button>
-    <div id="mod-body"></div>
+<div id="int-modal" onclick="if(event.target===this)closeInt()">
+  <div id="int-box">
+    <div id="int-grab"></div>
+    <div class="int-close-row"><button class="int-close-btn" onclick="closeInt()">×</button></div>
+    <div id="int-body"></div>
   </div>
 </div>
 
@@ -509,24 +526,37 @@ body.list #fabs,body.list #legend{display:none!important}
     _selPlot=null;
   };
 
+  var PIN_SVG='<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z"/></svg>';
+  var BLDG_SVG='<svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="3" y="3" width="18" height="18" rx="1"/><path d="M9 21V9h6v12M9 12h2M13 12h2M9 15h2M13 15h2"/></svg>';
+
   /* ── OFFER: card at exact location ── */
   function openOffer(it){
     closeSheet(); $('pcard').classList.remove('open');
     setSel(it.key);
     var d=it.d;
-    var html=(d.coverImg?'<img class="oc-img" src="'+esc(d.coverImg)+'">':'<div class="oc-img"><img src="logo.png" alt=""></div>')
+    var typeLabel=(TL[d.type]||d.type||'عقار');
+    var title=esc(d.ar||d.name||'عرض عقاري');
+    var loc=esc((d.city||'')+(d.district?' · '+d.district:''));
+    var priceHtml=d.price?('<span class="oc-num">'+fmt(d.price)+'</span> <span style="font-size:12px;font-weight:600;color:#9b948c">ر.س</span>'):'<span style="font-size:14px;font-weight:700">عند الاتصال</span>';
+    var html=(d.coverImg
+      ?'<img class="oc-img" src="'+esc(d.coverImg)+'">'
+      :'<div class="oc-img" style="height:120px">'+BLDG_SVG+'</div>')
       +'<div class="oc-body">'
-      +'<div class="tag">عروض شارك · '+(TL[d.type]||d.type||'عقار')+'</div>'
-      +'<div class="nm">'+esc(d.ar||d.name||'عرض عقاري')+'</div>'
-      +'<div class="lc">📍 '+esc((d.city||'')+(d.district?' · '+d.district:''))+'</div>'
-      +((d.area||d.beds)?'<div class="oc-meta">'+(d.area?'<span>📐 '+esc(d.area)+' م²</span>':'')+(d.beds?'<span>🛏 '+esc(d.beds)+'</span>':'')+'</div>':'')
-      +'<div class="oc-price">'+(d.price?fmt(d.price):'عند الاتصال')+'</div>'
+      +'<div class="oc-type">'+typeLabel+'</div>'
+      +'<div class="oc-nm">'+title+'</div>'
+      +(loc?'<div class="oc-loc">'+PIN_SVG+loc+'</div>':'')
+      +'<div class="oc-row">'
+      +'<div class="oc-price">'+priceHtml+'</div>'
+      +(d.area?'<div class="oc-area">'+esc(String(d.area))+' م²</div>':'')
       +'</div>'
-      +'<div class="acts"><button class="b-pri" onclick="showMod(\''+esc(d.id)+'\')">تفاصيل العرض</button>'
-      +'<button class="b-wa" onclick="waOffer(\''+esc(d.ar||d.name||'')+'\')">'+WA_SVG+'</button></div>';
+      +'</div>'
+      +'<div class="oc-acts">'
+      +'<button class="oc-btn-int" onclick="showInterest(\''+esc(d.id)+'\')">تسجيل اهتمام</button>'
+      +'<button class="oc-btn-wa" aria-label="واتساب" onclick="waOffer(\''+esc(d.ar||d.name||'')+'\')">'+WA_SVG+'</button>'
+      +'</div>';
     if(_offerPop) map.closePopup(_offerPop);
-    _offerPop=L.popup({className:'ocard-pop',offset:[0,-38],maxWidth:250,minWidth:250,autoPan:true,
-        autoPanPaddingTopLeft:L.point(12,200),autoPanPaddingBottomRight:L.point(70,30)})
+    _offerPop=L.popup({className:'ocard-pop',offset:[0,-38],maxWidth:272,minWidth:272,autoPan:true,
+        autoPanPaddingTopLeft:L.point(12,220),autoPanPaddingBottomRight:L.point(70,30)})
       .setLatLng(it.coords).setContent(html).openOn(map);
     _offerPop.on('remove',function(){ if(_selKey===it.key) setSel(null); });
   }
@@ -581,7 +611,7 @@ body.list #fabs,body.list #legend{display:none!important}
   }
   window.pickItem=function(key){
     var it=_items.find(function(x){return x.key===key;}); if(!it) return;
-    if(!it.coords){ if(it.kind==='project') location.href='project.html?id='+encodeURIComponent(it.d.id); else showMod(it.d.id); return; }
+    if(!it.coords){ if(it.kind==='project') location.href='project.html?id='+encodeURIComponent(it.d.id); else showInterest(it.d.id); return; }
     setView('map');
     if(it.kind==='project') focusProject(it.d,true);
     else { map.flyTo(it.coords,Math.max(map.getZoom(),15),{duration:.8}); map.once('moveend',function(){ openOffer(it); }); }
@@ -622,29 +652,50 @@ body.list #fabs,body.list #legend{display:none!important}
     },function(){ alert('تعذّر تحديد موقعك — تأكد من السماح بالوصول للموقع'); },{enableHighAccuracy:true,timeout:10000});
   };
 
-  /* ── OFFER MODAL ── */
-  window.showMod=function(id){
+  /* ── INTEREST MODAL ── */
+  window.showInterest=function(id){
     var o=_offers.find(function(x){return x.id===id;}); if(!o) return;
-    var imgs=o.gallery?o.gallery.split('\n').filter(Boolean):[];
-    document.getElementById('mod-body').innerHTML=
-      (o.coverImg?'<img class="od-img" src="'+esc(o.coverImg)+'">':'<div class="od-noimg">🏠</div>')
-      +'<div style="font-size:10px;font-weight:700;letter-spacing:.1em;color:var(--gold);margin-bottom:5px">'+(TL[o.type]||o.type||'عقار')+'</div>'
-      +'<div style="font-size:17px;font-weight:800;margin-bottom:6px">'+esc(o.ar||o.name||'')+'</div>'
-      +'<div style="font-size:13px;color:var(--gold);margin-bottom:14px">📍 '+esc((o.city||'')+(o.district?' — '+o.district:''))+'</div>'
-      +'<div class="od-stats">'
-      +'<div class="od-s"><div class="od-sv">'+(o.price?fmt(o.price):'عند الاتصال')+'</div><div class="od-sk">السعر</div></div>'
-      +(o.area?'<div class="od-s"><div class="od-sv">'+o.area+' م²</div><div class="od-sk">المساحة</div></div>':'')
-      +(o.beds?'<div class="od-s"><div class="od-sv">'+o.beds+'</div><div class="od-sk">غرف</div></div>':'')
-      +'</div>'
-      +(o.desc?'<p style="font-size:13px;color:var(--sub);line-height:1.8;margin-bottom:14px">'+esc(o.desc)+'</p>':'')
-      +(imgs.length?'<div style="display:flex;gap:6px;overflow-x:auto;margin-bottom:14px;scrollbar-width:none">'+imgs.map(function(s){return'<img src="'+esc(s)+'" style="height:64px;width:96px;object-fit:cover;border-radius:7px;flex-shrink:0">';}).join('')+'</div>':'')
-      +'<button class="btn-wa-od" onclick="waOffer(\''+esc(o.ar||o.name||'')+'\')">'
-      +'<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" style="margin-left:6px"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z"/><path d="M12 0C5.373 0 0 5.373 0 12c0 2.127.558 4.121 1.533 5.847L.054 23.272a.5.5 0 0 0 .625.613l5.563-1.46A11.952 11.952 0 0 0 12 24c6.627 0 12-5.373 12-12S18.627 0 12 0z"/></svg>'
-      +'تواصل عبر واتساب</button>'
-      +'<button class="btn-int-od" onclick="closeMod()">إغلاق</button>';
-    document.getElementById('mod-offer').classList.add('open');
+    var nm=o.ar||o.name||'العرض';
+    var loc=(o.city||'')+(o.district?' · '+o.district:'');
+    var imgHtml=o.coverImg?'<img class="int-offer-img" src="'+esc(o.coverImg)+'">':'<div class="int-offer-img" style="display:flex;align-items:center;justify-content:center;font-size:20px">🏠</div>';
+    document.getElementById('int-body').innerHTML=
+      '<div class="int-title">تسجيل اهتمام</div>'
+      +'<div class="int-sub">سيتواصل معك أحد مستشارينا قريباً</div>'
+      +'<div class="int-offer-row">'+imgHtml
+      +'<div><div class="int-offer-nm">'+esc(nm)+'</div>'+(loc?'<div class="int-offer-lc">'+esc(loc)+'</div>':'')+'</div></div>'
+      +'<label class="int-label" for="int-name">الاسم الكريم</label>'
+      +'<input class="int-inp" id="int-name" type="text" placeholder="محمد عبدالله" autocomplete="name">'
+      +'<label class="int-label" for="int-phone">رقم الجوال</label>'
+      +'<input class="int-inp" id="int-phone" type="tel" placeholder="05xxxxxxxx" dir="ltr" autocomplete="tel" inputmode="tel">'
+      +'<button class="int-btn" id="int-submit" onclick="submitInterest(\''+esc(id)+'\',\''+esc(nm)+'\',\''+esc(loc)+'\')">تسجيل الاهتمام</button>';
+    document.getElementById('int-modal').classList.add('open');
+    setTimeout(function(){ var el=document.getElementById('int-name'); if(el) el.focus(); },200);
   };
-  window.closeMod=function(){document.getElementById('mod-offer').classList.remove('open');};
+  window.closeInt=function(){ document.getElementById('int-modal').classList.remove('open'); };
+  window.submitInterest=function(id,nm,loc){
+    var name=(document.getElementById('int-name').value||'').trim();
+    var phone=(document.getElementById('int-phone').value||'').trim();
+    if(!name){ document.getElementById('int-name').focus(); return; }
+    if(!phone||phone.replace(/\D/g,'').length<9){ document.getElementById('int-phone').focus(); return; }
+    var btn=document.getElementById('int-submit');
+    btn.disabled=true; btn.textContent='جاري الإرسال...';
+    SharkClients.save({
+      name:name, phone:phone, type:'تسجيل اهتمام',
+      interest:'اهتمام بعرض: '+nm+(loc?' ('+loc+')':''),
+      offerId:id, offerName:nm, source:'map'
+    }).then(function(){
+      document.getElementById('int-body').innerHTML=
+        '<div class="int-success">'
+        +'<svg width="52" height="52" viewBox="0 0 52 52" fill="none"><circle cx="26" cy="26" r="26" fill="rgba(124,94,54,.1)"/><path d="M15 27l8 8 14-16" stroke="#7c5e36" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+        +'<div class="s-t">تم تسجيل اهتمامك</div>'
+        +'<div class="s-s">سيتواصل معك أحد مستشارينا على رقم<br><b>'+esc(phone)+'</b> قريباً</div>'
+        +'</div>'
+        +'<button class="int-btn" onclick="closeInt()">حسناً</button>';
+    }).catch(function(){
+      btn.disabled=false; btn.textContent='تسجيل الاهتمام';
+      alert('حدث خطأ، يرجى المحاولة مرة أخرى');
+    });
+  };
   window.waOffer=function(t){window.open('https://wa.me/'+PHONE+'?text='+encodeURIComponent('السلام عليكم، أنا مهتم بالعقار: '+t),'_blank');};
 
   window.waText=function(t){window.open('https://wa.me/'+PHONE+'?text='+encodeURIComponent(t),'_blank');};
