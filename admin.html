@@ -2190,8 +2190,26 @@ function toggleProjectPublished(id,val){
   var p=_projectsCache.find(function(x){return x.id===id;}); if(p) p.published=val;
 }
 /* ═══ END PARTNER PROJECTS ═══ */
+async function _migrateLocalDocs(){
+  /* ترحيل تلقائي لمرة واحدة: مستندات localStorage → Firestore */
+  if(!_db || localStorage.getItem('shark_docs_migrated')) return;
+  var local=gs('shark_company_docs')||[];
+  if(!local.length){ localStorage.setItem('shark_docs_migrated','1'); return; }
+  try{
+    var snap=await _db.collection('shark_docs').limit(1).get();
+    if(!snap.empty){ localStorage.setItem('shark_docs_migrated','1'); return; } /* Firestore already has data */
+    showToast('جاري رفع مستنداتك تلقائياً...');
+    for(var i=0;i<local.length;i++){
+      await _db.collection('shark_docs').doc(local[i].id).set(local[i]);
+    }
+    localStorage.setItem('shark_docs_migrated','1');
+    showToast('تم رفع '+local.length+' مستند إلى Firestore ✓');
+  }catch(e){ console.warn('migration failed',e); }
+}
+
 async function renderSharkDocs(){
   const el = $('shark-docs-grid'); if(!el) return;
+  await _migrateLocalDocs();
   el.innerHTML='<div style="color:var(--sub);font-size:13px;padding:24px;grid-column:1/-1;text-align:center">جاري التحميل...</div>';
   var docs=[];
   try{
