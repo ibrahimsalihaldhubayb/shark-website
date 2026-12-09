@@ -1929,58 +1929,41 @@ function renderOffersMap(){
 }
 
 function _placeMapMarkers(offers){
-  /* clear old markers */
-  _woMapMarkers.forEach(function(m){ m.remove(); });
+  _woMapMarkers.forEach(function(m){ _woMap.removeLayer(m); });
   _woMapMarkers=[];
-  var bounds = new mapboxgl.LngLatBounds();
-  var hasCoords = false;
+  var bounds=[];
   offers.forEach(function(o){
     var lat=parseFloat(o.lat), lng=parseFloat(o.lng);
     if(!lat||!lng) return;
     var color=_TYPE_COLORS[o.type]||'#c8a96e';
-    var label=_TYPE_LABELS_MAP[o.type]||'عقار';
-    /* custom marker element */
-    var el=document.createElement('div');
-    el.style.cssText='width:36px;height:36px;border-radius:50% 50% 50% 0;background:'+color+';transform:rotate(-45deg);border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.25);cursor:pointer';
-    el.title=o.ar||o.name||'';
-    /* inner icon */
-    var inner=document.createElement('div');
-    inner.style.cssText='width:100%;height:100%;display:flex;align-items:center;justify-content:center;transform:rotate(45deg);font-size:13px;font-weight:700;color:#fff;font-family:Cairo,sans-serif';
-    inner.textContent=label.slice(0,1);
-    el.appendChild(inner);
-    /* popup */
+    var label=(_TYPE_LABELS_MAP[o.type]||'عقار').slice(0,1);
+    var iconHtml='<div style="width:34px;height:34px;border-radius:50%;background:'+color+';border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.3);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#fff;font-family:Cairo,sans-serif">'+label+'</div>';
+    var icon=L.divIcon({html:iconHtml,className:'',iconSize:[34,34],iconAnchor:[17,17]});
     var priceStr=o.price?Number(o.price).toLocaleString('en-US')+' ﷼':'السعر عند الطلب';
     var popupHtml='<div style="font-family:Cairo,sans-serif;direction:rtl;min-width:200px">'
       +(o.coverImg?'<img src="'+o.coverImg+'" style="width:100%;height:110px;object-fit:cover;border-radius:8px;margin-bottom:8px">':'')
       +'<div style="font-weight:700;font-size:14px;margin-bottom:4px">'+(o.ar||o.name||'—')+'</div>'
-      +'<div style="font-size:12px;color:#6b7280;margin-bottom:4px">'+label+(o.city?' · '+o.city:'')+(o.district?' · '+o.district:'')+'</div>'
+      +'<div style="font-size:12px;color:#6b7280;margin-bottom:4px">'+(_TYPE_LABELS_MAP[o.type]||'')+(o.city?' · '+o.city:'')+(o.district?' · '+o.district:'')+'</div>'
       +(o.area?'<div style="font-size:12px;color:#6b7280;margin-bottom:4px">المساحة: '+o.area+' م²</div>':'')
       +'<div style="font-size:15px;font-weight:800;color:#c8a96e;margin-bottom:8px">'+priceStr+'</div>'
       +(o.exclusive?'<span style="font-size:10px;background:#f59e0b;color:#fff;border-radius:4px;padding:2px 7px;margin-left:4px">حصري</span>':'')
       +'<span style="font-size:10px;background:'+(o.published!==false?'rgba(16,185,129,.15)':'rgba(156,163,175,.15)')+';color:'+(o.published!==false?'#10b981':'#9ca3af')+';border-radius:4px;padding:2px 7px">'+(o.published!==false?'منشور':'غير منشور')+'</span>'
-      +'<div style="margin-top:10px"><button onclick="closeAllPopups();openOfferDetail(\''+o.id+'\')" style="width:100%;background:#c8a96e;color:#1a1000;border:none;border-radius:6px;padding:8px;font-size:12px;font-weight:700;cursor:pointer;font-family:Cairo,sans-serif">عرض التفاصيل</button></div>'
+      +'<div style="margin-top:10px"><button onclick="openOfferDetail(\''+o.id+'\')" style="width:100%;background:#c8a96e;color:#1a1000;border:none;border-radius:6px;padding:8px;font-size:12px;font-weight:700;cursor:pointer;font-family:Cairo,sans-serif">عرض التفاصيل</button></div>'
       +'</div>';
-    var popup=new mapboxgl.Popup({offset:20,maxWidth:'260px',closeButton:true})
-      .setHTML(popupHtml);
-    var marker=new mapboxgl.Marker({element:el,anchor:'bottom-left'})
-      .setLngLat([lng,lat])
-      .setPopup(popup)
-      .addTo(_woMap);
-    _woMapMarkers.push(marker);
-    bounds.extend([lng,lat]);
-    hasCoords=true;
+    var m=L.marker([lat,lng],{icon:icon}).addTo(_woMap).bindPopup(popupHtml,{maxWidth:260,direction:'rtl'});
+    _woMapMarkers.push(m);
+    bounds.push([lat,lng]);
   });
-  if(hasCoords && _woMapMarkers.length>1) _woMap.fitBounds(bounds,{padding:80,maxZoom:14});
-  else if(hasCoords && _woMapMarkers.length===1) _woMap.flyTo({center:[parseFloat(offers.find(o=>o.lat).lng),parseFloat(offers.find(o=>o.lat).lat)],zoom:13});
-  /* show count */
+  if(bounds.length>1) _woMap.fitBounds(bounds,{padding:[60,60],maxZoom:14});
+  else if(bounds.length===1) _woMap.setView(bounds[0],13);
   var noCoords=offers.filter(function(o){return !o.lat||!o.lng;});
+  var info=document.getElementById('wo-map-nocoords');
   if(noCoords.length){
-    var info=document.getElementById('wo-map-nocoords');
     if(!info){info=document.createElement('div');info.id='wo-map-nocoords';info.style.cssText='position:absolute;bottom:12px;right:12px;background:rgba(0,0,0,.65);color:#fff;border-radius:8px;padding:7px 12px;font-size:12px;font-family:Cairo,sans-serif;z-index:10;pointer-events:none';$('wo-map-container').appendChild(info);}
     info.textContent=noCoords.length+' عرض بدون إحداثيات — أضف إحداثياتها من تعديل العرض';
-  }
+  } else if(info){ info.remove(); }
 }
-function closeAllPopups(){ _woMapMarkers.forEach(function(m){m.getPopup()&&m.getPopup().remove();}); }
+function closeAllPopups(){ _woMapMarkers.forEach(function(m){ _woMap&&m.closePopup(); }); }
 
 async function _syncWONotes(){
   if(!_db) return;
@@ -2207,9 +2190,16 @@ function toggleProjectPublished(id,val){
   var p=_projectsCache.find(function(x){return x.id===id;}); if(p) p.published=val;
 }
 /* ═══ END PARTNER PROJECTS ═══ */
-function renderSharkDocs(){
-  const docs = gs('shark_company_docs')||[];
+async function renderSharkDocs(){
   const el = $('shark-docs-grid'); if(!el) return;
+  el.innerHTML='<div style="color:var(--sub);font-size:13px;padding:24px;grid-column:1/-1;text-align:center">جاري التحميل...</div>';
+  var docs=[];
+  try{
+    if(_db){
+      var snap=await _db.collection('shark_docs').orderBy('_ts','desc').get();
+      docs=snap.docs.map(function(d){return d.data();});
+    }
+  }catch(e){ docs=gs('shark_company_docs')||[]; }
   if(!docs.length){ el.innerHTML='<div style="color:var(--sub);font-size:14px;padding:32px;grid-column:1/-1;text-align:center">لا توجد مستندات بعد — ابدأ بإضافة أول مستند مرجعي</div>'; return; }
   el.innerHTML = docs.map(d=>{
     const isImg = d.fileType&&d.fileType.startsWith('image/');
@@ -2245,10 +2235,9 @@ function handleSharkDocFile(inp){
   reader.onload=e=>{ _sdocFileB64=e.target.result; };
   reader.readAsDataURL(f);
 }
-function saveSharkDoc(){
+async function saveSharkDoc(){
   const title=($('sdoc-title').value||'').trim(); if(!title){ alert('أدخل عنوان المستند'); return; }
   const editId=$('sdoc-edit-id').value;
-  const docs=gs('shark_company_docs')||[];
   const doc={
     id: editId||('SDOC-'+Date.now()),
     title, desc:($('sdoc-desc').value||'').trim(),
@@ -2256,15 +2245,25 @@ function saveSharkDoc(){
     fileData:_sdocFileB64||'', fileType:_sdocFileType||'', fileName:_sdocFileName||'',
     date:nowAr(), _ts:Date.now()
   };
-  if(editId){ const idx=docs.findIndex(d=>d.id===editId); if(idx>=0) docs[idx]=doc; else docs.unshift(doc); }
-  else { docs.unshift(doc); }
-  ss('shark_company_docs',docs);
+  try{
+    if(_db){ await _db.collection('shark_docs').doc(doc.id).set(doc); }
+  }catch(e){
+    var docs=gs('shark_company_docs')||[];
+    if(editId){ var idx=docs.findIndex(function(d){return d.id===editId;}); if(idx>=0) docs[idx]=doc; else docs.unshift(doc); }
+    else { docs.unshift(doc); }
+    ss('shark_company_docs',docs);
+  }
   closeModal('modal-shark-doc'); renderSharkDocs(); showToast('تم حفظ المستند');
 }
-function deleteSharkDoc(id){
+async function deleteSharkDoc(id){
   if(!confirm('حذف هذا المستند؟')) return;
-  const docs=(gs('shark_company_docs')||[]).filter(d=>d.id!==id);
-  ss('shark_company_docs',docs); renderSharkDocs(); showToast('تم الحذف');
+  try{
+    if(_db){ await _db.collection('shark_docs').doc(id).delete(); }
+  }catch(e){
+    var docs=(gs('shark_company_docs')||[]).filter(function(d){return d.id!==id;});
+    ss('shark_company_docs',docs);
+  }
+  renderSharkDocs(); showToast('تم الحذف');
 }
 </script>
 
