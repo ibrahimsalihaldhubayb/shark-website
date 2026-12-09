@@ -2214,11 +2214,16 @@ async function renderSharkDocs(){
   var docs=[];
   try{
     if(_db){
-      var snap=await _db.collection('shark_docs').orderBy('_ts','desc').get();
-      docs=snap.docs.map(function(d){return d.data();});
+      var snap=await _db.collection('shark_docs').get();
+      docs=snap.docs.map(function(d){return d.data();}).sort(function(a,b){return (b._ts||0)-(a._ts||0);});
     }
   }catch(e){ docs=gs('shark_company_docs')||[]; }
-  if(!docs.length){ el.innerHTML='<div style="color:var(--sub);font-size:14px;padding:32px;grid-column:1/-1;text-align:center">لا توجد مستندات بعد — ابدأ بإضافة أول مستند مرجعي</div>'; return; }
+  if(!docs.length){
+    var localDocs=gs('shark_company_docs')||[];
+    var migrateBtn=localDocs.length?`<button onclick="_migrateLocalDocs().then(renderSharkDocs)" style="margin-top:12px;background:var(--gold);color:#1a1000;border:none;border-radius:8px;padding:9px 20px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit">↑ رفع مستنداتي المحفوظة (${localDocs.length})</button>`:'';
+    el.innerHTML=`<div style="color:var(--sub);font-size:14px;padding:32px;grid-column:1/-1;text-align:center">لا توجد مستندات بعد — ابدأ بإضافة أول مستند مرجعي${migrateBtn}</div>`;
+    return;
+  }
   el.innerHTML = docs.map(d=>{
     const isImg = d.fileType&&d.fileType.startsWith('image/');
     const thumb = d.fileData&&isImg ? `<img src="${d.fileData}" style="width:100%;height:120px;object-fit:cover;border-radius:8px;margin-bottom:10px;cursor:pointer" onclick="window.open(this.src)">` : `<div style="width:100%;height:80px;background:var(--bg);border:1px solid var(--border);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:32px;margin-bottom:10px">${d.fileType&&d.fileType.includes('pdf')?'📄':d.fileType?'📎':'🔗'}</div>`;
