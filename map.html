@@ -140,7 +140,7 @@ div.oc-img svg{opacity:.25}
 /* actions */
 .oc-acts{padding:10px 12px 13px;display:flex;gap:8px;border-top:1px solid rgba(22,20,15,.06)}
 .oc-acts{flex-wrap:wrap}
-.oc-btn-view{flex:1 1 100%;display:flex;align-items:center;justify-content:center;padding:10px 0;background:#16140f;color:#fff;border-radius:10px;font-size:13px;font-weight:700;text-decoration:none;font-family:'IBM Plex Sans Arabic','Cairo',sans-serif;margin-bottom:6px}
+.oc-btn-view{flex:1 1 100%;display:flex;align-items:center;justify-content:center;padding:10px 0;background:#16140f;color:#fff;border-radius:10px;font-size:13px;font-weight:700;text-decoration:none;font-family:'IBM Plex Sans Arabic','Cairo',sans-serif;margin-bottom:6px;border:none;cursor:pointer;width:100%}
 .oc-btn-view:active{opacity:.88}
 .oc-acts .oc-row2{display:flex;gap:8px;flex:1 1 100%}
 .oc-btn-int{flex:1;padding:9px 0;background:rgba(124,94,54,.12);color:#7c5e36;border:1.5px solid rgba(124,94,54,.25);border-radius:10px;font-size:12px;font-weight:700;cursor:pointer;font-family:'IBM Plex Sans Arabic','Cairo',sans-serif}
@@ -183,10 +183,40 @@ body.list #fabs,body.list #legend{display:none!important}
 .lv-empty{text-align:center;padding:40px 10px;color:var(--sub);font-size:13px}
 
 /* ── INTEREST MODAL ── */
+/* ── INTEREST MODAL ── */
 #int-modal{display:none;position:fixed;inset:0;background:rgba(22,20,15,.55);z-index:9000;align-items:flex-end;justify-content:center;padding-bottom:env(safe-area-inset-bottom);backdrop-filter:blur(3px)}
 #int-modal.open{display:flex}
 #int-box{background:#fff;border-radius:22px 22px 0 0;padding:24px 20px calc(20px + env(safe-area-inset-bottom));width:100%;max-width:480px;max-height:88vh;overflow-y:auto;position:relative}
 @media(min-width:520px){#int-modal{align-items:center;padding:16px}#int-box{border-radius:20px;max-height:90vh}}
+
+/* ── OFFER DETAIL MODAL ── */
+#det-modal{display:none;position:fixed;inset:0;background:rgba(22,20,15,.6);z-index:9100;align-items:flex-end;justify-content:center;padding-bottom:env(safe-area-inset-bottom);backdrop-filter:blur(4px)}
+#det-modal.open{display:flex}
+#det-box{background:#fff;border-radius:22px 22px 0 0;width:100%;max-width:520px;max-height:92vh;overflow-y:auto;position:relative;display:flex;flex-direction:column}
+@media(min-width:540px){#det-modal{align-items:center;padding:16px}#det-box{border-radius:22px;max-height:92vh}}
+#det-grab{width:36px;height:4px;border-radius:2px;background:#e0dbd2;margin:14px auto 0;flex-shrink:0}
+#det-img{width:100%;height:200px;object-fit:cover;background:#f5f0e8;display:block;flex-shrink:0}
+#det-img-ph{width:100%;height:140px;background:linear-gradient(145deg,#f5f0e8,#e8e0d0);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+#det-img-ph svg{opacity:.18}
+#det-close{position:absolute;top:12px;left:14px;width:30px;height:30px;border-radius:50%;background:rgba(22,20,15,.45);border:none;cursor:pointer;color:#fff;font-size:17px;line-height:1;display:flex;align-items:center;justify-content:center;z-index:2;backdrop-filter:blur(4px)}
+#det-body{padding:18px 18px 10px;flex:1}
+.det-badge{display:inline-flex;align-items:center;gap:5px;background:rgba(124,94,54,.1);color:#7c5e36;border-radius:20px;padding:4px 11px;font-size:11.5px;font-weight:700;margin-bottom:10px}
+.det-nm{font-size:19px;font-weight:900;color:#16140f;line-height:1.3;margin-bottom:6px}
+.det-loc{display:flex;align-items:center;gap:5px;font-size:12.5px;color:#625b51;margin-bottom:14px}
+.det-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:16px}
+.det-cell{background:#f8f5ef;border-radius:12px;padding:10px 12px}
+.det-cell-l{font-size:10.5px;color:#9b948c;margin-bottom:3px;font-weight:500}
+.det-cell-v{font-size:14px;font-weight:800;color:#16140f;line-height:1.2}
+.det-cell-v.price{font-size:16px;color:#7c5e36}
+.det-cell-v.av{color:#2f6b4f}.det-cell-v.sold{color:#a3322a}.det-cell-v.res{color:#7a7060}
+.det-rega{font-size:11px;color:#9b948c;margin-bottom:12px}
+.det-desc-h{font-size:12.5px;font-weight:700;color:#5a5248;margin-bottom:5px}
+.det-desc{font-size:13px;color:#3d3830;line-height:1.65;margin-bottom:16px;white-space:pre-line}
+#det-acts{padding:12px 18px calc(16px + env(safe-area-inset-bottom));border-top:1px solid rgba(22,20,15,.07);display:flex;gap:9px;flex-shrink:0;background:#fff}
+.det-btn-int{flex:1;padding:13px 0;background:#7c5e36;color:#fff;border:none;border-radius:13px;font-size:14px;font-weight:700;cursor:pointer;font-family:'IBM Plex Sans Arabic','Cairo',sans-serif}
+.det-btn-int:active{opacity:.88}
+.det-btn-wa{flex:0 0 50px;background:#25d366;color:#fff;border:none;border-radius:13px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:0}
+.det-btn-wa:active{opacity:.88}
 #int-grab{width:36px;height:4px;border-radius:2px;background:#e0dbd2;margin:0 auto 20px}
 .int-offer-row{display:flex;align-items:center;gap:10px;background:#f8f5ef;border-radius:12px;padding:10px 12px;margin-bottom:18px}
 .int-offer-img{width:48px;height:48px;border-radius:8px;object-fit:cover;background:#e8e0d0;flex-shrink:0}
@@ -271,6 +301,15 @@ body.list #fabs,body.list #legend{display:none!important}
   </div>
 </div>
 
+<div id="det-modal" onclick="if(event.target===this)closeDet()">
+  <div id="det-box">
+    <div id="det-grab"></div>
+    <button id="det-close" onclick="closeDet()">×</button>
+    <div id="det-top"></div>
+    <div id="det-body"></div>
+    <div id="det-acts"></div>
+  </div>
+</div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="prices-data.js"></script>
@@ -555,7 +594,7 @@ body.list #fabs,body.list #legend{display:none!important}
       +'</div>'
       +'</div>'
       +'<div class="oc-acts">'
-      +'<a class="oc-btn-view" href="index.html?offer='+esc(d.id)+'" target="_blank">اطلع على العرض ←</a>'
+      +'<button class="oc-btn-view" onclick="openDetail(\''+esc(d.id)+'\')">اطلع على العرض ←</button>'
       +'<div class="oc-row2">'
       +'<button class="oc-btn-int" onclick="showInterest(\''+esc(d.id)+'\')">تسجيل اهتمام</button>'
       +'<button class="oc-btn-wa" aria-label="واتساب" onclick="waOffer(\''+esc(d.ar||d.name||'')+'\')">'+WA_SVG+'</button>'
@@ -657,6 +696,43 @@ body.list #fabs,body.list #legend{display:none!important}
       map.flyTo(ll,14,{duration:.8});
     },function(){ alert('تعذّر تحديد موقعك — تأكد من السماح بالوصول للموقع'); },{enableHighAccuracy:true,timeout:10000});
   };
+
+  /* ── OFFER DETAIL MODAL ── */
+  var SL={available:'متاح',sold:'مباع',reserved:'محجوز',rented:'مؤجر'};
+  var SC={available:'av',sold:'sold',reserved:'res',rented:'res'};
+  window.openDetail=function(id){
+    var o=_offers.find(function(x){return x.id===id;}); if(!o) return;
+    var nm=o.ar||o.name||'عرض عقاري';
+    var typeLabel=(TL[o.type]||o.type||'عقار')+(o.deal?(' · '+o.deal):'');
+    var loc=(o.city||'')+(o.district?' · '+o.district:'');
+    var pricePer=o.pricePer||(o.price&&o.area?Math.round(o.price/o.area):0);
+    var statusLabel=SL[o.status]||o.status||'—';
+    var statusCls=SC[o.status]||'';
+
+    document.getElementById('det-top').innerHTML=
+      (o.coverImg?'<img id="det-img" src="'+esc(o.coverImg)+'" alt="">'
+        :'<div id="det-img-ph"><svg width="80" height="80" viewBox="0 0 24 24" fill="none" stroke="#7c5e36" stroke-width="1.2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></div>');
+
+    document.getElementById('det-body').innerHTML=
+      '<div class="det-badge">'+esc(typeLabel)+'</div>'
+      +'<div class="det-nm">'+esc(nm)+'</div>'
+      +(loc?'<div class="det-loc"><svg width="13" height="13" viewBox="0 0 24 24" fill="#7c5e36"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z"/></svg>'+esc(loc)+'</div>':'')
+      +'<div class="det-grid">'
+      +'<div class="det-cell"><div class="det-cell-l">السعر</div><div class="det-cell-v price">'+(o.price?(fmt(o.price)+' <span style="font-size:11px;font-weight:600;color:#9b948c">ر.س</span>'):'عند الاتصال')+'</div></div>'
+      +'<div class="det-cell"><div class="det-cell-l">المساحة</div><div class="det-cell-v">'+(o.area?(fmt(o.area)+' م²'):'—')+'</div></div>'
+      +'<div class="det-cell"><div class="det-cell-l">الحالة</div><div class="det-cell-v '+statusCls+'">'+esc(statusLabel)+'</div></div>'
+      +'<div class="det-cell"><div class="det-cell-l">سعر المتر</div><div class="det-cell-v">'+(pricePer?(fmt(pricePer)+' <span style="font-size:11px;font-weight:600;color:#9b948c">ر.س</span>'):'—')+'</div></div>'
+      +'</div>'
+      +(o.regaNo?'<div class="det-rega">رقم الإعلان: <span dir="ltr">'+esc(String(o.regaNo))+'</span></div>':'')
+      +(o.desc?'<div class="det-desc-h">تفاصيل العرض</div><div class="det-desc">'+esc(o.desc)+'</div>':'');
+
+    document.getElementById('det-acts').innerHTML=
+      '<button class="det-btn-int" onclick="closeDet();showInterest(\''+esc(id)+'\')">تسجيل الاهتمام ♡</button>'
+      +'<button class="det-btn-wa" aria-label="واتساب" onclick="waOffer(\''+esc(nm)+'\')">'+WA_SVG+'</button>';
+
+    document.getElementById('det-modal').classList.add('open');
+  };
+  window.closeDet=function(){ document.getElementById('det-modal').classList.remove('open'); };
 
   /* ── INTEREST MODAL ── */
   window.showInterest=function(id){
