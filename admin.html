@@ -12,8 +12,8 @@
 <script src="clients.js?v=3"></script>
 <script src="admin-employees.js?v=3"></script>
 <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
-<link href="https://cdn.jsdelivr.net/npm/mapbox-gl@3.11.0/dist/mapbox-gl.min.css" rel="stylesheet">
-<script src="https://cdn.jsdelivr.net/npm/mapbox-gl@3.11.0/dist/mapbox-gl.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <style>
 /* ── Shark Design Tokens ── */
 :root, [data-theme="light"] {
@@ -1871,7 +1871,6 @@ var _offerDocsCache = {};
 var _woMapMode = false;
 var _woMap = null;
 var _woMapMarkers = [];
-var MAPBOX_TOKEN = gs('shark_mapbox_token')||'';
 
 var _TYPE_COLORS = {
   warehouses:'#6366f1', lands:'#f59e0b', land:'#f59e0b',
@@ -1919,31 +1918,14 @@ function _getFilteredOffers(){
 }
 
 function renderOffersMap(){
-  MAPBOX_TOKEN = gs('shark_mapbox_token')||'';
-  if(!MAPBOX_TOKEN){
-    var t=prompt('أدخل Mapbox Access Token:');
-    if(!t){ setWOView('grid'); return; }
-    ss('shark_mapbox_token',t); MAPBOX_TOKEN=t;
-  }
-  mapboxgl.accessToken = MAPBOX_TOKEN;
   var container = $('wo-mapbox');
   if(!container) return;
   var offers = _getFilteredOffers();
-  /* init map once */
   if(!_woMap){
-    _woMap = new mapboxgl.Map({
-      container:'wo-mapbox',
-      style:'mapbox://styles/mapbox/light-v11',
-      center:[43.9, 24.7],
-      zoom:5,
-      language:'ar'
-    });
-    _woMap.addControl(new mapboxgl.NavigationControl({showCompass:false}),'top-left');
-    _woMap.addControl(new mapboxgl.FullscreenControl(),'top-left');
-    _woMap.on('load', function(){ _placeMapMarkers(offers); });
-  } else {
-    _placeMapMarkers(offers);
+    _woMap = L.map('wo-mapbox', {zoomControl:true}).setView([24.7, 44.0], 5);
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}',{attribution:'Esri',maxZoom:19}).addTo(_woMap);
   }
+  _placeMapMarkers(offers);
 }
 
 function _placeMapMarkers(offers){
