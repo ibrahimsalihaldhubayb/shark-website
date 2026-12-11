@@ -46,24 +46,12 @@ a{color:inherit;text-decoration:none}
 .pkg-q{font-size:13.5px;font-weight:700;color:var(--ink);margin-bottom:12px;margin-top:16px}
 .pkg-q span{color:#a3322a;font-size:11px;margin-right:4px}
 
-/* ── PRICE OPTIONS ── */
-.price-opts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
-.price-opt{position:relative}
-.price-opt input{position:absolute;opacity:0;width:0;height:0}
-.price-opt label{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:12px 8px;border:1.5px solid var(--line);border-radius:10px;cursor:pointer;text-align:center;transition:all .15s;background:#fafaf8}
-.price-opt label:hover{border-color:var(--gold-line);background:var(--gold-soft)}
-.price-opt input:checked+label{border-color:var(--gold);background:var(--gold-soft);box-shadow:0 0 0 3px rgba(124,94,54,.12)}
-.price-tag{font-size:16px;font-weight:900;color:var(--gold)}
-.price-sar{font-size:10px;color:#9b948c;font-weight:500}
-.price-lbl{font-size:11px;font-weight:700;color:var(--sub)}
-.price-opt input:checked+label .price-lbl{color:var(--gold)}
-
-/* ── CUSTOM PRICE ── */
-.custom-row{display:flex;align-items:center;gap:10px}
-.custom-row label{font-size:12.5px;font-weight:600;color:var(--sub);flex-shrink:0}
-.custom-inp{flex:1;padding:9px 12px;border:1.5px solid var(--line);border-radius:9px;font-size:14px;font-family:var(--font);color:var(--ink);background:#fafaf8;outline:none;text-align:center;direction:ltr;min-width:0}
-.custom-inp:focus{border-color:var(--gold);background:#fff}
-.custom-sar{font-size:12px;color:var(--sub);flex-shrink:0}
+/* ── PRICE INPUT ── */
+.price-row{display:flex;align-items:center;gap:10px}
+.price-inp{flex:1;padding:12px 14px;border:1.5px solid var(--line);border-radius:10px;font-size:16px;font-family:var(--font);color:var(--ink);background:#fafaf8;outline:none;direction:ltr;text-align:center;min-width:0}
+.price-inp:focus{border-color:var(--gold);background:#fff}
+.price-inp::placeholder{color:#bbb;font-size:14px}
+.price-sar{font-size:13px;color:var(--sub);flex-shrink:0;font-weight:600}
 
 /* ── GENERAL Q ── */
 .gq{background:var(--card);border-radius:var(--r);border:1.5px solid var(--line);padding:22px 20px;margin-bottom:18px}
@@ -134,17 +122,11 @@ a{color:inherit;text-decoration:none}
         </div>
       </div>
       <div class="pkg-q">كم السعر اللي تشوفه مناسب؟ <span>*</span></div>
-      <div class="price-opts">
-        <div class="price-opt"><input type="radio" name="p1_choice" id="p1_low" value="449"><label for="p1_low"><span class="price-lbl">أقل</span><span class="price-tag">449</span><span class="price-sar">ر.س</span></label></div>
-        <div class="price-opt"><input type="radio" name="p1_choice" id="p1_mid" value="499"><label for="p1_mid"><span class="price-lbl">المقترح</span><span class="price-tag">499</span><span class="price-sar">ر.س</span></label></div>
-        <div class="price-opt"><input type="radio" name="p1_choice" id="p1_high" value="549"><label for="p1_high"><span class="price-lbl">أعلى</span><span class="price-tag">549</span><span class="price-sar">ر.س</span></label></div>
+      <div class="price-row">
+        <input class="price-inp" id="p1_price" type="text" inputmode="numeric" placeholder="اكتب السعر">
+        <span class="price-sar">ر.س</span>
       </div>
-      <div class="custom-row">
-        <label for="p1_custom">أو اكتب سعرك:</label>
-        <input class="custom-inp" id="p1_custom" type="number" min="1" placeholder="—" inputmode="numeric">
-        <span class="custom-sar">ر.س</span>
-      </div>
-      <div class="err-msg">الرجاء اختيار سعر أو كتابة سعر مقترح</div>
+      <div class="err-msg">الرجاء كتابة السعر المناسب</div>
     </div>
 
     <!-- ── PACKAGE 2 ── -->
@@ -157,17 +139,11 @@ a{color:inherit;text-decoration:none}
         </div>
       </div>
       <div class="pkg-q">كم السعر اللي تشوفه مناسب؟ <span>*</span></div>
-      <div class="price-opts">
-        <div class="price-opt"><input type="radio" name="p2_choice" id="p2_low" value="649"><label for="p2_low"><span class="price-lbl">أقل</span><span class="price-tag">649</span><span class="price-sar">ر.س</span></label></div>
-        <div class="price-opt"><input type="radio" name="p2_choice" id="p2_mid" value="699"><label for="p2_mid"><span class="price-lbl">المقترح</span><span class="price-tag">699</span><span class="price-sar">ر.س</span></label></div>
-        <div class="price-opt"><input type="radio" name="p2_choice" id="p2_high" value="749"><label for="p2_high"><span class="price-lbl">أعلى</span><span class="price-tag">749</span><span class="price-sar">ر.س</span></label></div>
+      <div class="price-row">
+        <input class="price-inp" id="p2_price" type="text" inputmode="numeric" placeholder="اكتب السعر">
+        <span class="price-sar">ر.س</span>
       </div>
-      <div class="custom-row">
-        <label for="p2_custom">أو اكتب سعرك:</label>
-        <input class="custom-inp" id="p2_custom" type="number" min="1" placeholder="—" inputmode="numeric">
-        <span class="custom-sar">ر.س</span>
-      </div>
-      <div class="err-msg">الرجاء اختيار سعر أو كتابة سعر مقترح</div>
+      <div class="err-msg">الرجاء كتابة السعر المناسب</div>
     </div>
 
     <!-- ── PACKAGE 3 ── -->
@@ -180,17 +156,11 @@ a{color:inherit;text-decoration:none}
         </div>
       </div>
       <div class="pkg-q">كم السعر اللي تشوفه مناسب؟ <span>*</span></div>
-      <div class="price-opts">
-        <div class="price-opt"><input type="radio" name="p3_choice" id="p3_low" value="1299"><label for="p3_low"><span class="price-lbl">أقل</span><span class="price-tag">1,299</span><span class="price-sar">ر.س</span></label></div>
-        <div class="price-opt"><input type="radio" name="p3_choice" id="p3_mid" value="1399"><label for="p3_mid"><span class="price-lbl">المقترح</span><span class="price-tag">1,399</span><span class="price-sar">ر.س</span></label></div>
-        <div class="price-opt"><input type="radio" name="p3_choice" id="p3_high" value="1499"><label for="p3_high"><span class="price-lbl">أعلى</span><span class="price-tag">1,499</span><span class="price-sar">ر.س</span></label></div>
+      <div class="price-row">
+        <input class="price-inp" id="p3_price" type="text" inputmode="numeric" placeholder="اكتب السعر">
+        <span class="price-sar">ر.س</span>
       </div>
-      <div class="custom-row">
-        <label for="p3_custom">أو اكتب سعرك:</label>
-        <input class="custom-inp" id="p3_custom" type="number" min="1" placeholder="—" inputmode="numeric">
-        <span class="custom-sar">ر.س</span>
-      </div>
-      <div class="err-msg">الرجاء اختيار سعر أو كتابة سعر مقترح</div>
+      <div class="err-msg">الرجاء كتابة السعر المناسب</div>
     </div>
 
     <!-- ── PACKAGE 4 ── -->
@@ -203,17 +173,11 @@ a{color:inherit;text-decoration:none}
         </div>
       </div>
       <div class="pkg-q">كم السعر اللي تشوفه مناسب؟ <span>*</span></div>
-      <div class="price-opts">
-        <div class="price-opt"><input type="radio" name="p4_choice" id="p4_low" value="1799"><label for="p4_low"><span class="price-lbl">أقل</span><span class="price-tag">1,799</span><span class="price-sar">ر.س</span></label></div>
-        <div class="price-opt"><input type="radio" name="p4_choice" id="p4_mid" value="1999"><label for="p4_mid"><span class="price-lbl">المقترح</span><span class="price-tag">1,999</span><span class="price-sar">ر.س</span></label></div>
-        <div class="price-opt"><input type="radio" name="p4_choice" id="p4_high" value="2199"><label for="p4_high"><span class="price-lbl">أعلى</span><span class="price-tag">2,199</span><span class="price-sar">ر.س</span></label></div>
+      <div class="price-row">
+        <input class="price-inp" id="p4_price" type="text" inputmode="numeric" placeholder="اكتب السعر">
+        <span class="price-sar">ر.س</span>
       </div>
-      <div class="custom-row">
-        <label for="p4_custom">أو اكتب سعرك:</label>
-        <input class="custom-inp" id="p4_custom" type="number" min="1" placeholder="—" inputmode="numeric">
-        <span class="custom-sar">ر.س</span>
-      </div>
-      <div class="err-msg">الرجاء اختيار سعر أو كتابة سعر مقترح</div>
+      <div class="err-msg">الرجاء كتابة السعر المناسب</div>
     </div>
 
     <div class="sec-lbl" style="margin-top:28px">أسئلة إضافية</div>
@@ -262,22 +226,15 @@ a{color:inherit;text-decoration:none}
   var SHEETS_URL='https://script.google.com/macros/s/AKfycbwnBdAK73h0xRyYjY-cnZ4ra5WPXrhD6a5-sLqme1193lme4PFWnl6dbDrUpj5YKTry/exec';
   var SHEET_NAME='استبيان معاين';
 
-  function val(id){ return (document.getElementById(id)||{}).value||''; }
+  function val(id){ return ((document.getElementById(id)||{}).value||'').trim(); }
   function radio(name){ var el=document.querySelector('[name="'+name+'"]:checked'); return el?el.value:''; }
 
-  /* highlight selected package card */
-  ['p1','p2','p3','p4'].forEach(function(p){
-    document.querySelectorAll('[name="'+p+'_choice"]').forEach(function(r){
-      r.addEventListener('change',function(){
-        var pkg=document.getElementById('pkg'+p.slice(1));
-        if(pkg){ pkg.classList.add('has-answer'); pkg.classList.remove('has-err'); }
-      });
-    });
-    var inp=document.getElementById(p+'_custom');
+  /* highlight package card when filled */
+  ['1','2','3','4'].forEach(function(n){
+    var inp=document.getElementById('p'+n+'_price');
     if(inp) inp.addEventListener('input',function(){
-      if(this.value){ document.querySelectorAll('[name="'+p+'_choice"]').forEach(function(r){r.checked=false;}); }
-      var pkg=document.getElementById('pkg'+p.slice(1));
-      if(pkg&&this.value){ pkg.classList.add('has-answer'); pkg.classList.remove('has-err'); }
+      var pkg=document.getElementById('pkg'+n);
+      if(pkg){ pkg.classList.toggle('has-answer',!!this.value.trim()); pkg.classList.remove('has-err'); }
     });
   });
   document.querySelectorAll('[name="popular"]').forEach(function(r){
@@ -287,27 +244,13 @@ a{color:inherit;text-decoration:none}
     });
   });
 
-  function getPrice(p){
-    var custom=val(p+'_custom');
-    if(custom) return custom+' ر.س (مخصص)';
-    var choice=radio(p+'_choice');
-    if(choice){
-      var lbl={'449':'أقل (449)','499':'المقترح (499)','549':'أعلى (549)',
-               '649':'أقل (649)','699':'المقترح (699)','749':'أعلى (749)',
-               '1299':'أقل (1,299)','1399':'المقترح (1,399)','1499':'أعلى (1,499)',
-               '1799':'أقل (1,799)','1999':'المقترح (1,999)','2199':'أعلى (2,199)'};
-      return lbl[choice]||choice+' ر.س';
-    }
-    return '';
-  }
+  function getPrice(n){ return val('p'+n+'_price')||''; }
 
   function validate(){
     var ok=true;
     ['1','2','3','4'].forEach(function(n){
-      var hasChoice=radio('p'+n+'_choice');
-      var hasCustom=val('p'+n+'_custom').trim();
       var pkg=document.getElementById('pkg'+n);
-      if(!hasChoice&&!hasCustom){ pkg.classList.add('has-err'); ok=false; }
+      if(!val('p'+n+'_price')){ pkg.classList.add('has-err'); ok=false; }
     });
     var pop=radio('popular');
     var gq=document.getElementById('gq-popular');
@@ -325,10 +268,10 @@ a{color:inherit;text-decoration:none}
       sheet: SHEET_NAME,
       type: 'survey',
       date: now,
-      'سعر معاين': getPrice('p1'),
-      'سعر معاينة وإشراف': getPrice('p2'),
-      'سعر الاحترافية': getPrice('p3'),
-      'سعر المتكاملة': getPrice('p4'),
+      'سعر معاين': getPrice('1')+' ر.س',
+      'سعر معاينة وإشراف': getPrice('2')+' ر.س',
+      'سعر الاحترافية': getPrice('3')+' ر.س',
+      'سعر المتكاملة': getPrice('4')+' ر.س',
       'الأكثر طلباً': radio('popular'),
       'الخدمة الناقصة': val('missing_service'),
       'الاسم': val('expert_name')
