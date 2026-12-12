@@ -224,7 +224,6 @@ a{color:inherit;text-decoration:none}
 <script>
 (function(){
   var SHEETS_URL='https://script.google.com/macros/s/AKfycbwnBdAK73h0xRyYjY-cnZ4ra5WPXrhD6a5-sLqme1193lme4PFWnl6dbDrUpj5YKTry/exec';
-  var SHEET_NAME='استبيان معاين';
 
   function val(id){ return ((document.getElementById(id)||{}).value||'').trim(); }
   function radio(name){ var el=document.querySelector('[name="'+name+'"]:checked'); return el?el.value:''; }
@@ -264,17 +263,21 @@ a{color:inherit;text-decoration:none}
     var btn=document.getElementById('submit-btn');
     btn.disabled=true; btn.textContent='جاري الإرسال...';
     var now=new Date().toLocaleString('ar-SA',{timeZone:'Asia/Riyadh'});
+    var note='استبيان معاين | '
+      +'معاين: '+getPrice('1')+' | '
+      +'معاينة وإشراف: '+getPrice('2')+' | '
+      +'الاحترافية: '+getPrice('3')+' | '
+      +'المتكاملة: '+getPrice('4')+' | '
+      +'الأكثر طلباً: '+radio('popular')
+      +(val('missing_service')?' | ناقص: '+val('missing_service'):'');
     var payload={
-      sheet: SHEET_NAME,
-      type: 'survey',
-      date: now,
-      'سعر معاين': getPrice('1')+' ر.س',
-      'سعر معاينة وإشراف': getPrice('2')+' ر.س',
-      'سعر الاحترافية': getPrice('3')+' ر.س',
-      'سعر المتكاملة': getPrice('4')+' ر.س',
-      'الأكثر طلباً': radio('popular'),
-      'الخدمة الناقصة': val('missing_service'),
-      'الاسم': val('expert_name')
+      type:'تسجيل اهتمام',
+      source:'landing',
+      name: val('expert_name')||'خبير',
+      phone:'',
+      interest:'استبيان معاين',
+      note: note,
+      date: now
     };
     try{
       fetch(SHEETS_URL,{method:'POST',mode:'no-cors',body:new URLSearchParams({data:JSON.stringify(payload)})});
