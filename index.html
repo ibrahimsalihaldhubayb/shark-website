@@ -92,7 +92,8 @@ body { margin:0; background:var(--surface-100); }
       total: total || 1,
       avail: Math.min(avail, total || avail),
       from: from || 0,
-      v: idx % 4
+      v: idx % 4,
+      _img: p.coverImg || null
     };
   }
 
@@ -168,7 +169,7 @@ body { margin:0; background:var(--surface-100); }
       var skProjects = list.slice(0,6).map(toSharekProject);
       var rail = app.querySelector('.sk-rail');
       if (rail && skProjects.length) {
-        rail.innerHTML = skProjects.map(function(p){ return Sharek.projectCard(p); }).join('');
+        rail.innerHTML = skProjects.map(function(p){ return injectImg(Sharek.projectCard(p), p._img); }).join('');
       }
     }).catch(function(){});
   }
