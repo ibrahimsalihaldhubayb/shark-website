@@ -190,7 +190,8 @@
       '<div class="sk-card__body"><h3 class="sk-card__title" data-sk-act="detail" data-id="' + o.id + '">' + o.title + "</h3>" +
       '<div class="sk-meta">' + icon("map-pin", 16) + o.city + "، " + o.district + "</div>" +
       '<div class="sk-card__facts">' + money(o.price, o.per) + '<span class="sk-meta">' + icon("area", 16) + '<span class="sk-num">' + fmt(o.area) + "</span> م²</span></div>" +
-      '<div class="sk-card__actions"><button class="sk-btn sk-btn--outline sk-btn--block sk-btn--sm" data-sk-act="interest" data-id="' + o.id + '">' + icon("heart", 18) + "تسجيل اهتمام</button></div></div></article>";
+      '<div class="sk-card__actions" style="display:flex;gap:8px"><button class="sk-btn sk-btn--outline sk-btn--sm" style="flex:1" data-sk-act="interest" data-id="' + o.id + '">' + icon("heart", 18) + 'تسجيل اهتمام</button>' +
+      '<button class="sk-btn sk-btn--ghost sk-btn--icon sk-btn--sm" style="width:40px;height:40px;flex-shrink:0" data-sk-act="share" data-id="' + o.id + '" aria-label="مشاركة">' + icon("share", 18) + '</button></div></div></article>';
   }
 
   function offersSection() {
@@ -368,7 +369,18 @@
         main.querySelector(".sk-photo").outerHTML = photo(o.type, +el.getAttribute("data-v"));
         dlg.querySelectorAll('[data-sk-act="thumb"]').forEach(function (b) { b.setAttribute("aria-current", b === el); });
       }
-      else if (act === "share") { el.innerHTML = icon("check"); }
+      else if (act === "share") {
+        var shareId = el.getAttribute("data-id") || (el.closest('.sk-dialog') && el.closest('.sk-dialog').getAttribute("data-id")) || '';
+        var base = location.origin + location.pathname.replace(/[^/]*$/, '');
+        var shareUrl = shareId ? base + 'index.html?offer=' + encodeURIComponent(shareId) : location.href;
+        var shareTitle = shareId ? (offerById(shareId) || {}).title || 'عرض عقاري من شارك' : 'شارك العقارية';
+        if (navigator.share) {
+          navigator.share({ title: shareTitle, url: shareUrl }).catch(function(){});
+        } else {
+          try { navigator.clipboard.writeText(shareUrl); } catch(x) {}
+          var orig = el.innerHTML; el.innerHTML = icon("check"); setTimeout(function(){ el.innerHTML = orig; }, 2000);
+        }
+      }
     });
     root.addEventListener("submit", function (e) {
       var form = e.target.closest('[data-sk="form"]'); if (!form) return;
