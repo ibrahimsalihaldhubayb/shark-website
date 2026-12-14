@@ -315,62 +315,95 @@ body { margin:0; background:var(--surface-100); }
 
       var coverHtml = coverData
         ? '<img src="' + coverData + '" style="width:100%;height:100%;object-fit:cover;display:block;">'
-        : '<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:#e8e2d9;color:#9b948c;font-size:13px;">لا توجد صورة</div>';
+        : '<div style="width:100%;height:100%;background:linear-gradient(135deg,#2d2824 0%,#1a1512 50%,#0f0d0b 100%);"></div>';
 
-      var qrRow = '<div style="display:flex;gap:14px;align-items:flex-end;">'
-        + (qrSite  ? '<div style="text-align:center;"><img src="'+qrSite+'"  width="90" height="90" style="border-radius:8px;display:block;"><div style="font-size:9px;color:#9b948c;margin-top:3px;font-weight:600;">موقع شارك</div></div>' : '')
-        + (qrOffer ? '<div style="text-align:center;"><img src="'+qrOffer+'" width="90" height="90" style="border-radius:8px;display:block;"><div style="font-size:9px;color:#9b948c;margin-top:3px;font-weight:600;">رابط العرض</div></div>' : '')
-        + (qrMaps  ? '<div style="text-align:center;"><img src="'+qrMaps+'"  width="90" height="90" style="border-radius:8px;display:block;"><div style="font-size:9px;color:#9b948c;margin-top:3px;font-weight:600;">الموقع</div></div>' : '')
+      /* QR row — gold tinted via CSS filter */
+      var qrStyle = 'width:68px;height:68px;border-radius:8px;display:block;filter:sepia(1) saturate(2) hue-rotate(5deg) brightness(.85);';
+      var qrRow = '<div style="display:flex;gap:10px;align-items:flex-end;">'
+        + (qrSite  ? '<div style="text-align:center;"><img src="'+qrSite+'"  style="'+qrStyle+'"><div style="font-size:7.5px;color:#6b6460;margin-top:4px;font-weight:600;">موقع شارك</div></div>' : '')
+        + (qrOffer ? '<div style="text-align:center;"><img src="'+qrOffer+'" style="'+qrStyle+'"><div style="font-size:7.5px;color:#6b6460;margin-top:4px;font-weight:600;">رابط العرض</div></div>' : '')
+        + (qrMaps  ? '<div style="text-align:center;"><img src="'+qrMaps+'"  style="'+qrStyle+'"><div style="font-size:7.5px;color:#6b6460;margin-top:4px;font-weight:600;">الموقع</div></div>' : '')
         + '</div>';
 
       var logoSrc = location.origin + location.pathname.replace(/[^\/]*$/, '') + 'logo.png';
 
+      /* Status badge color in dark palette */
+      var sBadgeClr = { sold:'rgba(163,50,42,.8)', reserved:'rgba(184,123,30,.8)', rented:'rgba(30,111,163,.8)', available:'rgba(37,87,67,.8)' };
+      var sBadgeTxt = { sold:'#f9b8b5', reserved:'#f9e2a0', rented:'#a0d4f9', available:'#80c8a0' };
+      var sBgC = sBadgeClr[rawOffer.status] || 'rgba(37,87,67,.8)';
+      var sTxC = sBadgeTxt[rawOffer.status] || '#80c8a0';
+
       var tpl = document.getElementById('sk-pdf-tpl');
       tpl.innerHTML = ''
-      + '<div id="sk-pdf-page" style="width:794px;height:1123px;background:#fff;overflow:hidden;position:relative;direction:rtl;font-family:\'IBM Plex Sans Arabic\',Arial,sans-serif;color:#16140f;">'
-        /* Header */
-        + '<div style="background:#16140f;padding:20px 36px;display:flex;align-items:center;justify-content:space-between;">'
-          + '<img src="'+logoSrc+'" height="28" style="filter:brightness(0) invert(1);max-width:120px;">'
-          + '<div style="color:rgba(255,255,255,.6);font-size:11px;font-weight:600;letter-spacing:.5px;">عرض عقاري · شارك العقارية</div>'
-        + '</div>'
-        /* Cover */
-        + '<div style="height:230px;overflow:hidden;position:relative;background:#e8e2d9;">'
-          + coverHtml
-          + '<div style="position:absolute;top:14px;right:14px;background:rgba(22,20,15,.75);color:#fff;padding:5px 13px;border-radius:20px;font-size:11px;font-weight:700;">'+typeLabel+' · '+deal+'</div>'
-          + '<div style="position:absolute;top:14px;left:14px;background:'+sColor+';color:#fff;padding:5px 13px;border-radius:20px;font-size:11px;font-weight:700;">'+status+'</div>'
-        + '</div>'
-        /* Body */
-        + '<div style="padding:22px 36px 16px;">'
-          + '<h1 style="font-size:21px;font-weight:800;margin:0 0 5px;color:#16140f;">'+title+'</h1>'
-          + '<div style="color:#625b51;font-size:12.5px;margin-bottom:'+(regaNo?'3px':'14px')+';">📍 '+location+'</div>'
-          + (regaNo ? '<div style="font-size:11px;color:#9b948c;margin-bottom:14px;">رقم الإعلان العقاري: '+regaNo+'</div>' : '')
-          /* Facts */
-          + '<div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:10px;margin-bottom:16px;">'
-            + '<div style="background:#f6f3ee;padding:13px 8px;border-radius:11px;text-align:center;"><div style="font-size:9.5px;color:#9b948c;margin-bottom:3px;">السعر</div><div style="font-size:13px;font-weight:800;color:#7c5e36;">'+priceStr+'</div></div>'
-            + '<div style="background:#f6f3ee;padding:13px 8px;border-radius:11px;text-align:center;"><div style="font-size:9.5px;color:#9b948c;margin-bottom:3px;">المساحة</div><div style="font-size:13px;font-weight:800;">'+areaStr+'</div></div>'
-            + '<div style="background:#f6f3ee;padding:13px 8px;border-radius:11px;text-align:center;"><div style="font-size:9.5px;color:#9b948c;margin-bottom:3px;">النوع</div><div style="font-size:13px;font-weight:800;">'+typeLabel+'</div></div>'
-            + '<div style="background:#f6f3ee;padding:13px 8px;border-radius:11px;text-align:center;"><div style="font-size:9.5px;color:#9b948c;margin-bottom:3px;">الحالة</div><div style="font-size:13px;font-weight:800;color:'+sColor+';">'+status+'</div></div>'
+      + '<div id="sk-pdf-page" style="width:794px;height:1123px;background:#121110;overflow:hidden;position:relative;direction:rtl;font-family:\'IBM Plex Sans Arabic\',Arial,sans-serif;color:#f4f0ea;">'
+
+        /* ── Header ── */
+        + '<div style="display:flex;align-items:center;justify-content:space-between;padding:22px 36px 20px;border-bottom:1px solid rgba(201,166,117,.18);background:#1c1a18;">'
+          + '<img src="'+logoSrc+'" height="44" style="filter:brightness(0) invert(1);max-width:170px;display:block;">'
+          + '<div style="text-align:left;">'
+            + '<div style="display:inline-block;border:1px solid rgba(201,166,117,.4);color:#c9a675;padding:5px 16px;border-radius:100px;font-size:11px;font-weight:700;letter-spacing:.04em;margin-bottom:4px;">عرض عقاري</div>'
+            + '<div style="font-size:9px;color:#6b6460;letter-spacing:.05em;">sharekre.sa</div>'
           + '</div>'
-          /* Description */
-          + (desc ? '<p style="font-size:12px;color:#625b51;line-height:1.85;margin:0;white-space:pre-line;">'+desc.slice(0,280)+'</p>' : '')
         + '</div>'
-        /* Footer — absolute bottom */
-        + '<div style="position:absolute;bottom:0;left:0;right:0;border-top:2px solid rgba(124,94,54,.22);background:#faf8f5;padding:16px 36px 0;">'
+
+        /* ── Cover ── */
+        + '<div style="height:268px;overflow:hidden;position:relative;background:#252320;">'
+          + coverHtml
+          + '<div style="position:absolute;inset:0;background:linear-gradient(to bottom,rgba(18,17,16,.15) 30%,rgba(18,17,16,.88) 100%);"></div>'
+          + '<div style="position:absolute;top:16px;right:16px;left:16px;display:flex;justify-content:space-between;">'
+            + '<div style="background:rgba(43,36,30,.8);border:1px solid rgba(201,166,117,.3);color:#c9a675;padding:5px 14px;border-radius:100px;font-size:10px;font-weight:700;">'+typeLabel+' · '+deal+'</div>'
+            + '<div style="background:'+sBgC+';color:'+sTxC+';padding:5px 14px;border-radius:100px;font-size:10px;font-weight:700;">'+status+'</div>'
+          + '</div>'
+          + '<div style="position:absolute;bottom:0;right:0;left:0;padding:18px 28px 20px;">'
+            + '<div style="font-size:21px;font-weight:700;color:#f4f0ea;line-height:1.35;margin-bottom:6px;text-shadow:0 2px 10px rgba(0,0,0,.5);">'+title+'</div>'
+            + '<div style="font-size:11.5px;color:#aaa398;display:flex;align-items:center;gap:5px;">📍 '+location+'</div>'
+          + '</div>'
+        + '</div>'
+
+        /* ── Stats strip ── */
+        + '<div style="display:grid;grid-template-columns:repeat(4,1fr);background:#1c1a18;border-bottom:1px solid rgba(201,166,117,.12);">'
+          + '<div style="padding:16px 8px;text-align:center;border-left:1px solid rgba(201,166,117,.1);border-top:2px solid #c9a675;">'
+            + '<div style="font-size:9px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#6b6460;margin-bottom:5px;">السعر</div>'
+            + '<div style="font-size:17px;font-weight:700;color:#c9a675;letter-spacing:-.3px;line-height:1.1;">'+priceStr+'</div>'
+          + '</div>'
+          + '<div style="padding:16px 8px;text-align:center;border-left:1px solid rgba(201,166,117,.1);">'
+            + '<div style="font-size:9px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#6b6460;margin-bottom:5px;">المساحة</div>'
+            + '<div style="font-size:16px;font-weight:700;color:#f4f0ea;letter-spacing:-.3px;line-height:1.1;">'+areaStr+'</div>'
+          + '</div>'
+          + '<div style="padding:16px 8px;text-align:center;border-left:1px solid rgba(201,166,117,.1);">'
+            + '<div style="font-size:9px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#6b6460;margin-bottom:5px;">النوع</div>'
+            + '<div style="font-size:14px;font-weight:700;color:#f4f0ea;letter-spacing:-.3px;line-height:1.1;">'+typeLabel+'</div>'
+          + '</div>'
+          + '<div style="padding:16px 8px;text-align:center;">'
+            + '<div style="font-size:9px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#6b6460;margin-bottom:5px;">الحالة</div>'
+            + '<div style="font-size:14px;font-weight:700;color:'+sTxC+';letter-spacing:-.3px;line-height:1.1;">'+status+'</div>'
+          + '</div>'
+        + '</div>'
+
+        /* ── Description ── */
+        + '<div style="padding:18px 28px;border-bottom:1px solid rgba(201,166,117,.1);background:#121110;">'
+          + (regaNo ? '<div style="font-size:9px;color:#6b6460;letter-spacing:.06em;margin-bottom:10px;font-weight:500;">رقم الإعلان العقاري: '+regaNo+'</div>' : '')
+          + (desc ? '<p style="font-size:12px;color:#aaa398;line-height:1.9;margin:0;white-space:pre-line;">'+desc.slice(0,320)+'</p>' : '')
+        + '</div>'
+
+        /* ── Footer ── */
+        + '<div style="position:absolute;bottom:0;left:0;right:0;background:#1c1a18;border-top:1px solid rgba(201,166,117,.18);">'
           /* About */
-          + '<div style="font-size:10.5px;color:#9b948c;line-height:1.75;padding-bottom:12px;border-bottom:1px solid rgba(22,20,15,.08);margin-bottom:14px;">'
-            + '<b style="color:#625b51;">شارك العقارية</b> — منصة عقارية سعودية متخصصة في البيع والشراء والإيجار والتسويق العقاري. نقدم خدماتنا بمعايير احترافية مع فريق من المتخصصين لضمان أفضل تجربة لعملائنا.'
+          + '<div style="padding:10px 28px;display:flex;align-items:flex-start;gap:10px;border-bottom:1px solid rgba(201,166,117,.1);">'
+            + '<div style="width:16px;height:1.5px;background:#c9a675;flex-shrink:0;margin-top:8px;border-radius:1px;"></div>'
+            + '<div style="font-size:9.5px;color:#6b6460;line-height:1.65;flex:1;"><b style="color:#aaa398;font-weight:600;">شركة ركن شارك العقارية</b> — منصة عقارية سعودية متخصصة في البيع والشراء والإيجار والتسويق العقاري. نقدم خدماتنا بمعايير احترافية مع فريق من المتخصصين لضمان أفضل تجربة لعملائنا.</div>'
           + '</div>'
           /* Contact + QR */
-          + '<div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:14px;">'
-            + '<div style="font-size:11.5px;line-height:2;color:#16140f;">'
-              + '<div style="font-weight:700;font-size:12px;margin-bottom:2px;">تواصل معنا</div>'
-              + '<div>📱 واتساب: 0539997060</div>'
-              + '<div>🌐 sharekre.sa</div>'
+          + '<div style="padding:12px 28px 10px;display:flex;align-items:flex-end;justify-content:space-between;gap:12px;">'
+            + '<div>'
+              + '<div style="font-size:8.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#6b6460;margin-bottom:5px;">تواصل معنا</div>'
+              + '<div style="font-size:20px;font-weight:700;color:#f4f0ea;letter-spacing:-.3px;line-height:1;margin-bottom:3px;">0539997060</div>'
+              + '<div style="font-size:10px;color:#6b6460;letter-spacing:.04em;">sharekre.sa</div>'
             + '</div>'
             + qrRow
           + '</div>'
           /* Maps button */
-          + '<div id="sk-pdf-maps-btn" style="background:#16140f;color:#fff;text-align:center;padding:11px;border-radius:10px;font-size:12px;font-weight:700;margin-bottom:16px;cursor:pointer;">'
+          + '<div id="sk-pdf-maps-btn" style="margin:0 28px 12px;background:#c9a675;color:#12100d;text-align:center;padding:12px;border-radius:10px;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:8px;letter-spacing:.02em;">'
             + '📍 عرض الموقع في خرائط قوقل'
           + '</div>'
         + '</div>'
@@ -382,7 +415,7 @@ body { margin:0; background:var(--surface-100); }
         scale: 2,
         useCORS: true,
         allowTaint: false,
-        backgroundColor: '#ffffff',
+        backgroundColor: '#121110',
         logging: false
       });
 
@@ -491,15 +524,15 @@ body { margin:0; background:var(--surface-100); }
 </script>
 
 <!-- Share options bottom sheet -->
-<div id="sk-share-sheet" style="display:none;position:fixed;inset:0;z-index:10000;background:rgba(22,20,15,.5);align-items:flex-end;justify-content:center;">
-  <div style="width:100%;max-width:480px;background:#fff;border-radius:20px 20px 0 0;padding:28px 20px 36px;direction:rtl;font-family:'IBM Plex Sans Arabic',Arial,sans-serif;">
-    <div style="width:40px;height:4px;background:#e0dbd3;border-radius:2px;margin:0 auto 20px;"></div>
-    <div style="font-size:17px;font-weight:800;color:#16140f;text-align:center;margin-bottom:20px;">مشاركة العرض</div>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px;">
-      <button id="sk-share-link-btn" style="padding:15px 10px;background:#f6f3ee;border:none;border-radius:13px;font-size:14px;font-weight:700;color:#16140f;cursor:pointer;font-family:inherit;">🔗 مشاركة الرابط</button>
-      <button id="sk-share-pdf-btn"  style="padding:15px 10px;background:#7c5e36;border:none;border-radius:13px;font-size:14px;font-weight:700;color:#fff;cursor:pointer;font-family:inherit;">📄 تصدير PDF</button>
+<div id="sk-share-sheet" style="display:none;position:fixed;inset:0;z-index:10000;background:rgba(12,10,8,.6);align-items:flex-end;justify-content:center;backdrop-filter:blur(4px);">
+  <div style="width:100%;max-width:480px;background:#1c1a18;border:1px solid rgba(201,166,117,.2);border-radius:20px 20px 0 0;padding:24px 20px 36px;direction:rtl;font-family:'IBM Plex Sans Arabic',Arial,sans-serif;">
+    <div style="width:36px;height:3px;background:rgba(201,166,117,.2);border-radius:2px;margin:0 auto 20px;"></div>
+    <div style="font-size:16px;font-weight:700;color:#f4f0ea;text-align:center;margin-bottom:18px;">مشاركة العرض</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;">
+      <button id="sk-share-link-btn" style="padding:15px 10px;background:#252320;border:1px solid rgba(201,166,117,.18);border-radius:12px;font-size:14px;font-weight:700;color:#f4f0ea;cursor:pointer;font-family:inherit;">🔗 مشاركة الرابط</button>
+      <button id="sk-share-pdf-btn"  style="padding:15px 10px;background:#c9a675;border:none;border-radius:12px;font-size:14px;font-weight:700;color:#12100d;cursor:pointer;font-family:inherit;">📄 تصدير PDF</button>
     </div>
-    <button id="sk-share-cancel-btn" style="width:100%;padding:13px;background:transparent;border:1.5px solid #e0dbd3;border-radius:13px;font-size:14px;color:#625b51;cursor:pointer;font-family:inherit;">إلغاء</button>
+    <button id="sk-share-cancel-btn" style="width:100%;padding:13px;background:transparent;border:1px solid rgba(201,166,117,.18);border-radius:12px;font-size:14px;color:#aaa398;cursor:pointer;font-family:inherit;">إلغاء</button>
   </div>
 </div>
 
