@@ -15,6 +15,9 @@
 <script src="bundle.js?v=6"></script>
 <script src="clients.js"></script>
 <script src="projects.js?v=2"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
 <style>
 body { margin:0; background:var(--surface-100); }
 #app { min-height:100vh; }
@@ -230,12 +233,211 @@ body { margin:0; background:var(--surface-100); }
     });
   }
 
+  /* ── PDF / Share helpers ── */
+  var _shareOfferId = null;
+
+  function _makeQR(text, size) {
+    try {
+      var div = document.createElement('div');
+      document.body.appendChild(div);
+      new QRCode(div, { text: text, width: size||110, height: size||110, colorDark:'#16140f', colorLight:'#ffffff' });
+      var canvas = div.querySelector('canvas');
+      var url = canvas ? canvas.toDataURL('image/png') : null;
+      document.body.removeChild(div);
+      return url;
+    } catch(e) { return null; }
+  }
+
+  function _loadImgAsDataUrl(src) {
+    return new Promise(function(resolve) {
+      if (!src) { resolve(null); return; }
+      var img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = function() {
+        var c = document.createElement('canvas');
+        c.width = img.naturalWidth; c.height = img.naturalHeight;
+        c.getContext('2d').drawImage(img, 0, 0);
+        try { resolve(c.toDataURL('image/jpeg', 0.9)); } catch(e) { resolve(null); }
+      };
+      img.onerror = function(){ resolve(null); };
+      img.src = src;
+    });
+  }
+
+  function _showShareSheet(offerId) {
+    _shareOfferId = offerId;
+    document.getElementById('sk-share-sheet').style.display = 'flex';
+  }
+  function _hideShareSheet() {
+    document.getElementById('sk-share-sheet').style.display = 'none';
+  }
+
+  async function _generateOfferPDF(rawOffer) {
+    var pdfBtn = document.getElementById('sk-share-pdf-btn');
+    if (pdfBtn) { pdfBtn.textContent = 'جاري التوليد...'; pdfBtn.disabled = true; }
+    try {
+      var offerId = rawOffer.id || '';
+      var pageBase = location.origin + location.pathname.replace(/[^\/]*$/, '');
+      var offerUrl = pageBase + 'index.html?offer=' + encodeURIComponent(offerId);
+      var siteUrl = 'https://sharekre.sa';
+      var lat = rawOffer.lat || rawOffer.latitude || null;
+      var lng = rawOffer.lng || rawOffer.lon || rawOffer.longitude || null;
+      var mapsUrl = (lat && lng)
+        ? 'https://www.google.com/maps?q=' + lat + ',' + lng
+        : 'https://maps.google.com/?q=' + encodeURIComponent((rawOffer.city||'شارك') + ' ' + (rawOffer.district||''));
+
+      var qrSite  = _makeQR(siteUrl, 110);
+      var qrOffer = _makeQR(offerUrl, 110);
+      var qrMaps  = _makeQR(mapsUrl, 110);
+      var coverData = await _loadImgAsDataUrl(rawOffer.coverImg || rawOffer.img || null);
+
+      var typeMap = { warehouses:'مستودع', lands:'أرض', villas:'فيلا', apartments:'شقة', commercial:'تجاري', office:'مكتب', farm:'مزرعة' };
+      var typeLabel = typeMap[rawOffer.type] || rawOffer.type || 'عقار';
+      var deal = rawOffer.deal || rawOffer.dealType || 'للبيع';
+      var statusMap = { sold:'مباع', reserved:'محجوز', rented:'مؤجر', available:'متاح' };
+      var statusClr = { sold:'#a3322a', reserved:'#b87b1e', rented:'#1e6fa3', available:'#2f6b4f' };
+      var status = statusMap[rawOffer.status] || 'متاح';
+      var sColor = statusClr[rawOffer.status] || '#2f6b4f';
+      var rawPrice = rawOffer.price ? String(rawOffer.price).replace(/,/g,'') : null;
+      var priceStr = rawPrice && !isNaN(Number(rawPrice))
+        ? Number(rawPrice).toLocaleString('en-US') + ' ر.س'
+        : (rawOffer.price || 'عند الاتصال');
+      var areaRaw = rawOffer.area ? String(rawOffer.area).replace(/,/g,'') : null;
+      var areaStr = areaRaw && !isNaN(Number(areaRaw))
+        ? Number(areaRaw).toLocaleString('en-US') + ' م²'
+        : (rawOffer.area ? rawOffer.area + ' م²' : '—');
+      var title = rawOffer.ar || rawOffer.name || 'عرض عقاري';
+      var city = rawOffer.city || '';
+      var district = rawOffer.district || '';
+      var location = city + (district ? '، ' + district : '');
+      var desc = rawOffer.desc || rawOffer.description || '';
+      var regaNo = rawOffer.regaNo || rawOffer.rega || '';
+
+      var coverHtml = coverData
+        ? '<img src="' + coverData + '" style="width:100%;height:100%;object-fit:cover;display:block;">'
+        : '<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:#e8e2d9;color:#9b948c;font-size:13px;">لا توجد صورة</div>';
+
+      var qrRow = '<div style="display:flex;gap:14px;align-items:flex-end;">'
+        + (qrSite  ? '<div style="text-align:center;"><img src="'+qrSite+'"  width="90" height="90" style="border-radius:8px;display:block;"><div style="font-size:9px;color:#9b948c;margin-top:3px;font-weight:600;">موقع شارك</div></div>' : '')
+        + (qrOffer ? '<div style="text-align:center;"><img src="'+qrOffer+'" width="90" height="90" style="border-radius:8px;display:block;"><div style="font-size:9px;color:#9b948c;margin-top:3px;font-weight:600;">رابط العرض</div></div>' : '')
+        + (qrMaps  ? '<div style="text-align:center;"><img src="'+qrMaps+'"  width="90" height="90" style="border-radius:8px;display:block;"><div style="font-size:9px;color:#9b948c;margin-top:3px;font-weight:600;">الموقع</div></div>' : '')
+        + '</div>';
+
+      var logoSrc = location.origin + location.pathname.replace(/[^\/]*$/, '') + 'logo.png';
+
+      var tpl = document.getElementById('sk-pdf-tpl');
+      tpl.innerHTML = ''
+      + '<div id="sk-pdf-page" style="width:794px;height:1123px;background:#fff;overflow:hidden;position:relative;direction:rtl;font-family:\'IBM Plex Sans Arabic\',Arial,sans-serif;color:#16140f;">'
+        /* Header */
+        + '<div style="background:#16140f;padding:20px 36px;display:flex;align-items:center;justify-content:space-between;">'
+          + '<img src="'+logoSrc+'" height="28" style="filter:brightness(0) invert(1);max-width:120px;">'
+          + '<div style="color:rgba(255,255,255,.6);font-size:11px;font-weight:600;letter-spacing:.5px;">عرض عقاري · شارك العقارية</div>'
+        + '</div>'
+        /* Cover */
+        + '<div style="height:230px;overflow:hidden;position:relative;background:#e8e2d9;">'
+          + coverHtml
+          + '<div style="position:absolute;top:14px;right:14px;background:rgba(22,20,15,.75);color:#fff;padding:5px 13px;border-radius:20px;font-size:11px;font-weight:700;">'+typeLabel+' · '+deal+'</div>'
+          + '<div style="position:absolute;top:14px;left:14px;background:'+sColor+';color:#fff;padding:5px 13px;border-radius:20px;font-size:11px;font-weight:700;">'+status+'</div>'
+        + '</div>'
+        /* Body */
+        + '<div style="padding:22px 36px 16px;">'
+          + '<h1 style="font-size:21px;font-weight:800;margin:0 0 5px;color:#16140f;">'+title+'</h1>'
+          + '<div style="color:#625b51;font-size:12.5px;margin-bottom:'+(regaNo?'3px':'14px')+';">📍 '+location+'</div>'
+          + (regaNo ? '<div style="font-size:11px;color:#9b948c;margin-bottom:14px;">رقم الإعلان العقاري: '+regaNo+'</div>' : '')
+          /* Facts */
+          + '<div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:10px;margin-bottom:16px;">'
+            + '<div style="background:#f6f3ee;padding:13px 8px;border-radius:11px;text-align:center;"><div style="font-size:9.5px;color:#9b948c;margin-bottom:3px;">السعر</div><div style="font-size:13px;font-weight:800;color:#7c5e36;">'+priceStr+'</div></div>'
+            + '<div style="background:#f6f3ee;padding:13px 8px;border-radius:11px;text-align:center;"><div style="font-size:9.5px;color:#9b948c;margin-bottom:3px;">المساحة</div><div style="font-size:13px;font-weight:800;">'+areaStr+'</div></div>'
+            + '<div style="background:#f6f3ee;padding:13px 8px;border-radius:11px;text-align:center;"><div style="font-size:9.5px;color:#9b948c;margin-bottom:3px;">النوع</div><div style="font-size:13px;font-weight:800;">'+typeLabel+'</div></div>'
+            + '<div style="background:#f6f3ee;padding:13px 8px;border-radius:11px;text-align:center;"><div style="font-size:9.5px;color:#9b948c;margin-bottom:3px;">الحالة</div><div style="font-size:13px;font-weight:800;color:'+sColor+';">'+status+'</div></div>'
+          + '</div>'
+          /* Description */
+          + (desc ? '<p style="font-size:12px;color:#625b51;line-height:1.85;margin:0;white-space:pre-line;">'+desc.slice(0,280)+'</p>' : '')
+        + '</div>'
+        /* Footer — absolute bottom */
+        + '<div style="position:absolute;bottom:0;left:0;right:0;border-top:2px solid rgba(124,94,54,.22);background:#faf8f5;padding:16px 36px 0;">'
+          /* About */
+          + '<div style="font-size:10.5px;color:#9b948c;line-height:1.75;padding-bottom:12px;border-bottom:1px solid rgba(22,20,15,.08);margin-bottom:14px;">'
+            + '<b style="color:#625b51;">شارك العقارية</b> — منصة عقارية سعودية متخصصة في البيع والشراء والإيجار والتسويق العقاري. نقدم خدماتنا بمعايير احترافية مع فريق من المتخصصين لضمان أفضل تجربة لعملائنا.'
+          + '</div>'
+          /* Contact + QR */
+          + '<div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:14px;">'
+            + '<div style="font-size:11.5px;line-height:2;color:#16140f;">'
+              + '<div style="font-weight:700;font-size:12px;margin-bottom:2px;">تواصل معنا</div>'
+              + '<div>📱 واتساب: 0539997060</div>'
+              + '<div>🌐 sharekre.sa</div>'
+            + '</div>'
+            + qrRow
+          + '</div>'
+          /* Maps button */
+          + '<div id="sk-pdf-maps-btn" style="background:#16140f;color:#fff;text-align:center;padding:11px;border-radius:10px;font-size:12px;font-weight:700;margin-bottom:16px;cursor:pointer;">'
+            + '📍 عرض الموقع في خرائط قوقل'
+          + '</div>'
+        + '</div>'
+      + '</div>';
+
+      var pageNode = document.getElementById('sk-pdf-page');
+
+      var canvas = await html2canvas(pageNode, {
+        scale: 2,
+        useCORS: true,
+        allowTaint: false,
+        backgroundColor: '#ffffff',
+        logging: false
+      });
+
+      var { jsPDF } = window.jspdf;
+      var pdf = new jsPDF({ orientation:'portrait', unit:'mm', format:'a4' });
+      var pW = pdf.internal.pageSize.getWidth();   /* 210 */
+      var pH = pdf.internal.pageSize.getHeight();  /* 297 */
+      var imgData = canvas.toDataURL('image/jpeg', 0.95);
+      pdf.addImage(imgData, 'JPEG', 0, 0, pW, pH);
+
+      /* Clickable Maps link over the button area (approx bottom 30mm of page) */
+      var mapsBtnTop = pH - 30;    /* ~267mm */
+      pdf.link(5, mapsBtnTop, pW - 10, 11, { url: mapsUrl });
+
+      tpl.innerHTML = '';
+
+      var pdfName = 'عرض-' + title.replace(/\s+/g,'-').replace(/[^ء-يa-zA-Z0-9\-]/g,'').slice(0,30) + '.pdf';
+      var pdfBlob = pdf.output('blob');
+      var pdfFile = new File([pdfBlob], pdfName, { type:'application/pdf' });
+
+      if (navigator.share && navigator.canShare && navigator.canShare({ files:[pdfFile] })) {
+        await navigator.share({ title: title, files:[pdfFile] });
+      } else {
+        pdf.save(pdfName);
+      }
+    } catch(err) {
+      console.error('[PDF]', err);
+      var tpl2 = document.getElementById('sk-pdf-tpl'); if(tpl2) tpl2.innerHTML='';
+      alert('تعذّر توليد الـ PDF، حاول مرة أخرى.');
+    }
+    if (pdfBtn) { pdfBtn.textContent = '📄 تصدير PDF'; pdfBtn.disabled = false; }
+  }
+
   /* ── Delegate clicks for dynamic content ── */
   app.addEventListener('click', function(e){
     var el = e.target.closest('[data-sk-act]');
     if (!el) return;
     var act = el.getAttribute('data-sk-act');
     var id = el.getAttribute('data-id');
+
+    /* Intercept share on real offers → show options sheet */
+    if (act === 'share' && id) {
+      var isRealShare = _rawOffers.some(function(o){ return (o.id||'') === id; });
+      if (isRealShare) { e.stopPropagation(); _showShareSheet(id); return; }
+    }
+    /* Intercept share from detail overlay (no data-id on button, but dialog has it) */
+    if (act === 'share' && !id) {
+      var dlg = el.closest('[data-id]');
+      if (dlg) {
+        var dlgId = dlg.getAttribute('data-id');
+        var isRealDlg = dlgId && _rawOffers.some(function(o){ return (o.id||'') === dlgId; });
+        if (isRealDlg) { e.stopPropagation(); _showShareSheet(dlgId); return; }
+      }
+    }
+
     /* Only intercept detail/interest on dynamically loaded cards (not sample data) */
     if ((act === 'detail' || act === 'interest') && id) {
       var isReal = _rawOffers.some(function(o){ return (o.id||'') === id; });
@@ -258,7 +460,51 @@ body { margin:0; background:var(--surface-100); }
     }
   });
 
+  /* ── Wire share sheet buttons ── */
+  document.getElementById('sk-share-link-btn').addEventListener('click', function(){
+    _hideShareSheet();
+    if (!_shareOfferId) return;
+    var o = _rawOffers.find(function(x){ return (x.id||'') === _shareOfferId; });
+    var pageBase = location.origin + location.pathname.replace(/[^\/]*$/, '');
+    var url = pageBase + 'index.html?offer=' + encodeURIComponent(_shareOfferId);
+    var t = o ? (o.ar||o.name||'عرض عقاري') : 'عرض عقاري';
+    if (navigator.share) {
+      navigator.share({ title: t, url: url }).catch(function(){});
+    } else if (navigator.clipboard) {
+      navigator.clipboard.writeText(url);
+    }
+  });
+
+  document.getElementById('sk-share-pdf-btn').addEventListener('click', function(){
+    _hideShareSheet();
+    if (!_shareOfferId) return;
+    var o = _rawOffers.find(function(x){ return (x.id||'') === _shareOfferId; });
+    if (o) _generateOfferPDF(o);
+  });
+
+  document.getElementById('sk-share-cancel-btn').addEventListener('click', _hideShareSheet);
+  document.getElementById('sk-share-sheet').addEventListener('click', function(e){
+    if (e.target === this) _hideShareSheet();
+  });
+
 })();
 </script>
+
+<!-- Share options bottom sheet -->
+<div id="sk-share-sheet" style="display:none;position:fixed;inset:0;z-index:10000;background:rgba(22,20,15,.5);align-items:flex-end;justify-content:center;">
+  <div style="width:100%;max-width:480px;background:#fff;border-radius:20px 20px 0 0;padding:28px 20px 36px;direction:rtl;font-family:'IBM Plex Sans Arabic',Arial,sans-serif;">
+    <div style="width:40px;height:4px;background:#e0dbd3;border-radius:2px;margin:0 auto 20px;"></div>
+    <div style="font-size:17px;font-weight:800;color:#16140f;text-align:center;margin-bottom:20px;">مشاركة العرض</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px;">
+      <button id="sk-share-link-btn" style="padding:15px 10px;background:#f6f3ee;border:none;border-radius:13px;font-size:14px;font-weight:700;color:#16140f;cursor:pointer;font-family:inherit;">🔗 مشاركة الرابط</button>
+      <button id="sk-share-pdf-btn"  style="padding:15px 10px;background:#7c5e36;border:none;border-radius:13px;font-size:14px;font-weight:700;color:#fff;cursor:pointer;font-family:inherit;">📄 تصدير PDF</button>
+    </div>
+    <button id="sk-share-cancel-btn" style="width:100%;padding:13px;background:transparent;border:1.5px solid #e0dbd3;border-radius:13px;font-size:14px;color:#625b51;cursor:pointer;font-family:inherit;">إلغاء</button>
+  </div>
+</div>
+
+<!-- Hidden PDF render target -->
+<div id="sk-pdf-tpl" style="position:fixed;left:-9999px;top:0;pointer-events:none;z-index:-1;"></div>
+
 </body>
 </html>
