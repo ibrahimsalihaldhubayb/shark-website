@@ -28,6 +28,22 @@ body { margin:0; background:var(--surface-100); }
 </style>
 </head>
 <body>
+<!-- Share options bottom sheet -->
+<div id="sk-share-sheet" style="display:none;position:fixed;inset:0;z-index:10000;background:rgba(12,10,8,.6);align-items:flex-end;justify-content:center;backdrop-filter:blur(4px);">
+  <div style="width:100%;max-width:480px;background:#1c1a18;border:1px solid rgba(201,166,117,.2);border-radius:20px 20px 0 0;padding:24px 20px 36px;direction:rtl;font-family:'IBM Plex Sans Arabic',Arial,sans-serif;">
+    <div style="width:36px;height:3px;background:rgba(201,166,117,.2);border-radius:2px;margin:0 auto 20px;"></div>
+    <div style="font-size:16px;font-weight:700;color:#f4f0ea;text-align:center;margin-bottom:18px;">مشاركة العرض</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;">
+      <button id="sk-share-link-btn" style="padding:15px 10px;background:#252320;border:1px solid rgba(201,166,117,.18);border-radius:12px;font-size:14px;font-weight:700;color:#f4f0ea;cursor:pointer;font-family:inherit;">🔗 مشاركة الرابط</button>
+      <button id="sk-share-pdf-btn"  style="padding:15px 10px;background:#c9a675;border:none;border-radius:12px;font-size:14px;font-weight:700;color:#12100d;cursor:pointer;font-family:inherit;">📄 تصدير PDF</button>
+    </div>
+    <button id="sk-share-cancel-btn" style="width:100%;padding:13px;background:transparent;border:1px solid rgba(201,166,117,.18);border-radius:12px;font-size:14px;color:#aaa398;cursor:pointer;font-family:inherit;">إلغاء</button>
+  </div>
+</div>
+
+<!-- Hidden PDF render target -->
+<div id="sk-pdf-tpl" style="position:fixed;left:-9999px;top:0;pointer-events:none;z-index:-1;"></div>
+
 <div id="app"></div>
 <script>
 (function(){
@@ -309,7 +325,7 @@ body { margin:0; background:var(--surface-100); }
       var title = rawOffer.ar || rawOffer.name || 'عرض عقاري';
       var city = rawOffer.city || '';
       var district = rawOffer.district || '';
-      var location = city + (district ? '، ' + district : '');
+      var locLabel = city + (district ? '، ' + district : '');
       var desc = rawOffer.desc || rawOffer.description || '';
       var regaNo = rawOffer.regaNo || rawOffer.rega || '';
 
@@ -325,7 +341,7 @@ body { margin:0; background:var(--surface-100); }
         + (qrMaps  ? '<div style="text-align:center;"><img src="'+qrMaps+'"  style="'+qrStyle+'"><div style="font-size:7.5px;color:#6b6460;margin-top:4px;font-weight:600;">الموقع</div></div>' : '')
         + '</div>';
 
-      var logoSrc = location.origin + location.pathname.replace(/[^\/]*$/, '') + 'logo.png';
+      var logoSrc = pageBase + 'logo.png';
 
       /* Status badge color in dark palette */
       var sBadgeClr = { sold:'rgba(163,50,42,.8)', reserved:'rgba(184,123,30,.8)', rented:'rgba(30,111,163,.8)', available:'rgba(37,87,67,.8)' };
@@ -356,7 +372,7 @@ body { margin:0; background:var(--surface-100); }
           + '</div>'
           + '<div style="position:absolute;bottom:0;right:0;left:0;padding:18px 28px 20px;">'
             + '<div style="font-size:21px;font-weight:700;color:#f4f0ea;line-height:1.35;margin-bottom:6px;text-shadow:0 2px 10px rgba(0,0,0,.5);">'+title+'</div>'
-            + '<div style="font-size:11.5px;color:#aaa398;display:flex;align-items:center;gap:5px;">📍 '+location+'</div>'
+            + '<div style="font-size:11.5px;color:#aaa398;display:flex;align-items:center;gap:5px;">📍 '+locLabel+'</div>'
           + '</div>'
         + '</div>'
 
@@ -523,21 +539,6 @@ body { margin:0; background:var(--surface-100); }
 })();
 </script>
 
-<!-- Share options bottom sheet -->
-<div id="sk-share-sheet" style="display:none;position:fixed;inset:0;z-index:10000;background:rgba(12,10,8,.6);align-items:flex-end;justify-content:center;backdrop-filter:blur(4px);">
-  <div style="width:100%;max-width:480px;background:#1c1a18;border:1px solid rgba(201,166,117,.2);border-radius:20px 20px 0 0;padding:24px 20px 36px;direction:rtl;font-family:'IBM Plex Sans Arabic',Arial,sans-serif;">
-    <div style="width:36px;height:3px;background:rgba(201,166,117,.2);border-radius:2px;margin:0 auto 20px;"></div>
-    <div style="font-size:16px;font-weight:700;color:#f4f0ea;text-align:center;margin-bottom:18px;">مشاركة العرض</div>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;">
-      <button id="sk-share-link-btn" style="padding:15px 10px;background:#252320;border:1px solid rgba(201,166,117,.18);border-radius:12px;font-size:14px;font-weight:700;color:#f4f0ea;cursor:pointer;font-family:inherit;">🔗 مشاركة الرابط</button>
-      <button id="sk-share-pdf-btn"  style="padding:15px 10px;background:#c9a675;border:none;border-radius:12px;font-size:14px;font-weight:700;color:#12100d;cursor:pointer;font-family:inherit;">📄 تصدير PDF</button>
-    </div>
-    <button id="sk-share-cancel-btn" style="width:100%;padding:13px;background:transparent;border:1px solid rgba(201,166,117,.18);border-radius:12px;font-size:14px;color:#aaa398;cursor:pointer;font-family:inherit;">إلغاء</button>
-  </div>
-</div>
-
-<!-- Hidden PDF render target -->
-<div id="sk-pdf-tpl" style="position:fixed;left:-9999px;top:0;pointer-events:none;z-index:-1;"></div>
 
 </body>
 </html>
