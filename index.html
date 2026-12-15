@@ -371,9 +371,13 @@ body { margin:0; background:var(--surface-100); }
         + (qrMaps  ? '<div style="text-align:center;"><div style="background:#1c1a18;padding:4px;border-radius:10px;border:1px solid rgba(201,166,117,.2);display:inline-block;"><img src="'+qrMaps+'"  style="'+qrStyle+'"></div><div style="font-size:7px;color:#5a5450;margin-top:5px;font-weight:600;letter-spacing:.05em;">خرائط قوقل</div></div>' : '')
         + '</div>';
 
-      var tpl = document.getElementById('sk-pdf-tpl');
-      /* Flex column — eliminates black gap between content and footer */
-      tpl.innerHTML = ''
+      /* Create a temporary wrapper appended to body at top-left so
+         html2canvas can render it reliably on mobile (left:-9999px stalls
+         iOS/Android rendering pipeline) */
+      var _pdfWrapper = document.createElement('div');
+      _pdfWrapper.style.cssText = 'position:fixed;top:0;left:0;width:794px;height:1123px;overflow:hidden;opacity:0.001;pointer-events:none;z-index:2147483647;';
+      document.body.appendChild(_pdfWrapper);
+      _pdfWrapper.innerHTML = ''
       + '<div id="sk-pdf-page" style="width:794px;height:1123px;background:#121110;overflow:hidden;direction:rtl;font-family:\'IBM Plex Sans Arabic\',Arial,sans-serif;color:#f4f0ea;display:flex;flex-direction:column;">'
 
         /* ── Header ── */
@@ -464,26 +468,25 @@ body { margin:0; background:var(--surface-100); }
       var pageNode = document.getElementById('sk-pdf-page');
       var mapsBtn  = document.getElementById('sk-pdf-maps-btn');
 
-      /* Small delay so browser paints the hidden template (images layout) */
-      await new Promise(function(r){ setTimeout(r, 200); });
+      /* Let browser layout settle */
+      await new Promise(function(r){ setTimeout(r, 400); });
 
-      var canvas = await html2canvas(pageNode, {
-        scale: 1.5,
-        useCORS: true,
-        allowTaint: false,
-        backgroundColor: '#121110',
-        logging: false,
-        width: 794,
-        height: 1123,
-        windowWidth: 1200,
-        windowHeight: 1400,
-        scrollX: 0,
-        scrollY: 0,
-        x: 0,
-        y: 0
-      });
+      /* Race html2canvas against a 30s timeout so we never hang forever */
+      var canvas = await Promise.race([
+        html2canvas(pageNode, {
+          scale: 1.5,
+          useCORS: true,
+          allowTaint: false,
+          backgroundColor: '#121110',
+          logging: false,
+          width: 794,
+          height: 1123,
+          windowWidth: 1200
+        }),
+        new Promise(function(_, rej){ setTimeout(function(){ rej(new Error('timeout')); }, 30000); })
+      ]);
 
-      /* Measure Maps button position relative to page node for accurate PDF link */
+      /* Measure Maps button position for accurate PDF link annotation */
       var pageRect = pageNode.getBoundingClientRect();
       var btnRect  = mapsBtn.getBoundingClientRect();
       var pxPerMmX = 210 / 794;
@@ -493,6 +496,9 @@ body { margin:0; background:var(--surface-100); }
       var linkW = btnRect.width  * pxPerMmX;
       var linkH = btnRect.height * pxPerMmY;
 
+      /* Remove wrapper before generating PDF */
+      if (_pdfWrapper && _pdfWrapper.parentNode) _pdfWrapper.parentNode.removeChild(_pdfWrapper);
+
       var { jsPDF } = window.jspdf;
       var pdf = new jsPDF({ orientation:'portrait', unit:'mm', format:'a4' });
       var pW = pdf.internal.pageSize.getWidth();
@@ -500,8 +506,6 @@ body { margin:0; background:var(--surface-100); }
       var imgData = canvas.toDataURL('image/jpeg', 0.95);
       pdf.addImage(imgData, 'JPEG', 0, 0, pW, pH);
       pdf.link(linkX, linkY, linkW, linkH, { url: mapsUrl });
-
-      tpl.innerHTML = '';
 
       var pdfName = 'عرض-' + title.replace(/\s+/g,'-').replace(/[^ء-يa-zA-Z0-9\-]/g,'').slice(0,30) + '.pdf';
       var pdfBlob = pdf.output('blob');
@@ -514,7 +518,7 @@ body { margin:0; background:var(--surface-100); }
       }
     } catch(err) {
       console.error('[PDF]', err);
-      var tpl2 = document.getElementById('sk-pdf-tpl'); if(tpl2) tpl2.innerHTML='';
+      if (typeof _pdfWrapper !== 'undefined' && _pdfWrapper && _pdfWrapper.parentNode) _pdfWrapper.parentNode.removeChild(_pdfWrapper);
       alert('تعذّر توليد الـ PDF، حاول مرة أخرى.');
     }
     if (pdfBtn) { pdfBtn.textContent = '📄 تصدير PDF'; pdfBtn.disabled = false; }
