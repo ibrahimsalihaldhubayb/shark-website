@@ -8,8 +8,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="bundle.css">
-<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="bundle.css?v=7">
+<link rel="stylesheet" href="tokens.css?v=7">
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
 <script src="bundle.js?v=6"></script>
@@ -392,8 +392,8 @@ body { margin:0; background:var(--surface-100); }
           + coverHtml
           + '<div style="position:absolute;inset:0;background:linear-gradient(to bottom,rgba(10,9,8,.1) 20%,rgba(10,9,8,.82) 100%);"></div>'
           + '<div style="position:absolute;top:14px;right:14px;left:14px;display:flex;justify-content:space-between;align-items:flex-start;">'
-            + '<div style="background:rgba(28,22,16,.85);backdrop-filter:blur(6px);border:1px solid rgba(201,166,117,.35);color:#c9a675;padding:5px 15px;border-radius:100px;font-size:10px;font-weight:700;">'+typeLabel+' · '+deal+'</div>'
-            + '<div style="background:'+sBgC+';backdrop-filter:blur(6px);color:'+sTxC+';padding:5px 15px;border-radius:100px;font-size:10px;font-weight:700;">'+status+'</div>'
+            + '<div style="background:rgba(20,16,12,.9);border:1px solid rgba(201,166,117,.35);color:#c9a675;padding:5px 15px;border-radius:100px;font-size:10px;font-weight:700;">'+typeLabel+' · '+deal+'</div>'
+            + '<div style="background:'+sBgC+';color:'+sTxC+';padding:5px 15px;border-radius:100px;font-size:10px;font-weight:700;">'+status+'</div>'
           + '</div>'
           + '<div style="position:absolute;bottom:0;right:0;left:0;padding:16px 28px 18px;">'
             + '<div style="font-size:22px;font-weight:800;color:#f4f0ea;line-height:1.3;margin-bottom:7px;text-shadow:0 2px 16px rgba(0,0,0,.7);">'+title+'</div>'
@@ -468,11 +468,19 @@ body { margin:0; background:var(--surface-100); }
       await new Promise(function(r){ setTimeout(r, 200); });
 
       var canvas = await html2canvas(pageNode, {
-        scale: 2,
+        scale: 1.5,
         useCORS: true,
         allowTaint: false,
         backgroundColor: '#121110',
-        logging: false
+        logging: false,
+        width: 794,
+        height: 1123,
+        windowWidth: 1200,
+        windowHeight: 1400,
+        scrollX: 0,
+        scrollY: 0,
+        x: 0,
+        y: 0
       });
 
       /* Measure Maps button position relative to page node for accurate PDF link */
