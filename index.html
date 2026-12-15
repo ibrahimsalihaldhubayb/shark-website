@@ -288,6 +288,21 @@ body { margin:0; background:var(--surface-100); }
     document.getElementById('sk-share-sheet').style.display = 'none';
   }
 
+  function _loadImgAsPng(src) {
+    return new Promise(function(resolve) {
+      if (!src) return resolve(null);
+      var img = new Image();
+      img.onload = function() {
+        var c = document.createElement('canvas');
+        c.width = img.naturalWidth; c.height = img.naturalHeight;
+        c.getContext('2d').drawImage(img, 0, 0);
+        try { resolve(c.toDataURL('image/png')); } catch(e) { resolve(null); }
+      };
+      img.onerror = function() { resolve(null); };
+      img.src = src;
+    });
+  }
+
   async function _generateOfferPDF(rawOffer) {
     var pdfBtn = document.getElementById('sk-share-pdf-btn');
     if (pdfBtn) { pdfBtn.textContent = 'جاري التوليد...'; pdfBtn.disabled = true; }
@@ -302,18 +317,28 @@ body { margin:0; background:var(--surface-100); }
         ? 'https://www.google.com/maps?q=' + lat + ',' + lng
         : 'https://maps.google.com/?q=' + encodeURIComponent((rawOffer.city||'شارك') + ' ' + (rawOffer.district||''));
 
-      var qrSite  = _makeQR(siteUrl, 110);
-      var qrOffer = _makeQR(offerUrl, 110);
-      var qrMaps  = _makeQR(mapsUrl, 110);
-      var coverData = await _loadImgAsDataUrl(rawOffer.coverImg || rawOffer.img || null);
+      var qrSite  = _makeQR(siteUrl, 120);
+      var qrOffer = _makeQR(offerUrl, 120);
+      var qrMaps  = _makeQR(mapsUrl, 120);
+
+      /* Load cover and logo concurrently — logo needs PNG to preserve alpha */
+      var logoSrc = pageBase + 'logo.png';
+      var results = await Promise.all([
+        _loadImgAsDataUrl(rawOffer.coverImg || rawOffer.img || null),
+        _loadImgAsPng(logoSrc)
+      ]);
+      var coverData = results[0];
+      var logoData  = results[1];
 
       var typeMap = { warehouses:'مستودع', lands:'أرض', villas:'فيلا', apartments:'شقة', commercial:'تجاري', office:'مكتب', farm:'مزرعة' };
       var typeLabel = typeMap[rawOffer.type] || rawOffer.type || 'عقار';
       var deal = rawOffer.deal || rawOffer.dealType || 'للبيع';
       var statusMap = { sold:'مباع', reserved:'محجوز', rented:'مؤجر', available:'متاح' };
-      var statusClr = { sold:'#a3322a', reserved:'#b87b1e', rented:'#1e6fa3', available:'#2f6b4f' };
       var status = statusMap[rawOffer.status] || 'متاح';
-      var sColor = statusClr[rawOffer.status] || '#2f6b4f';
+      var sBadgeClr = { sold:'rgba(163,50,42,.85)', reserved:'rgba(184,123,30,.85)', rented:'rgba(30,111,163,.85)', available:'rgba(30,100,65,.85)' };
+      var sBadgeTxt = { sold:'#ffc5c2', reserved:'#ffe8a0', rented:'#a8d8ff', available:'#8cd4a8' };
+      var sBgC = sBadgeClr[rawOffer.status] || 'rgba(30,100,65,.85)';
+      var sTxC = sBadgeTxt[rawOffer.status] || '#8cd4a8';
       var rawPrice = rawOffer.price ? String(rawOffer.price).replace(/,/g,'') : null;
       var priceStr = rawPrice && !isNaN(Number(rawPrice))
         ? Number(rawPrice).toLocaleString('en-US') + ' ر.س'
@@ -329,103 +354,118 @@ body { margin:0; background:var(--surface-100); }
       var desc = rawOffer.desc || rawOffer.description || '';
       var regaNo = rawOffer.regaNo || rawOffer.rega || '';
 
+      /* Features — split desc lines or use dedicated field */
+      var featArr = [];
+      if (Array.isArray(rawOffer.features)) featArr = rawOffer.features.slice(0,8);
+      else if (desc) featArr = desc.split(/\n/).map(function(l){ return l.trim(); }).filter(Boolean).slice(0,8);
+
       var coverHtml = coverData
         ? '<img src="' + coverData + '" style="width:100%;height:100%;object-fit:cover;display:block;">'
-        : '<div style="width:100%;height:100%;background:linear-gradient(135deg,#2d2824 0%,#1a1512 50%,#0f0d0b 100%);"></div>';
+        : '<div style="width:100%;height:100%;background:linear-gradient(160deg,#2d2420 0%,#1a1210 60%,#0d0b09 100%);"></div>';
 
-      /* QR row — gold tinted via CSS filter */
-      var qrStyle = 'width:68px;height:68px;border-radius:8px;display:block;filter:sepia(1) saturate(2) hue-rotate(5deg) brightness(.85);';
-      var qrRow = '<div style="display:flex;gap:10px;align-items:flex-end;">'
-        + (qrSite  ? '<div style="text-align:center;"><img src="'+qrSite+'"  style="'+qrStyle+'"><div style="font-size:7.5px;color:#6b6460;margin-top:4px;font-weight:600;">موقع شارك</div></div>' : '')
-        + (qrOffer ? '<div style="text-align:center;"><img src="'+qrOffer+'" style="'+qrStyle+'"><div style="font-size:7.5px;color:#6b6460;margin-top:4px;font-weight:600;">رابط العرض</div></div>' : '')
-        + (qrMaps  ? '<div style="text-align:center;"><img src="'+qrMaps+'"  style="'+qrStyle+'"><div style="font-size:7.5px;color:#6b6460;margin-top:4px;font-weight:600;">الموقع</div></div>' : '')
+      /* QR row */
+      var qrStyle = 'width:72px;height:72px;border-radius:10px;display:block;';
+      var qrRow = '<div style="display:flex;gap:12px;align-items:flex-end;">'
+        + (qrSite  ? '<div style="text-align:center;"><div style="background:#1c1a18;padding:4px;border-radius:10px;border:1px solid rgba(201,166,117,.2);display:inline-block;"><img src="'+qrSite+'"  style="'+qrStyle+'"></div><div style="font-size:7px;color:#5a5450;margin-top:5px;font-weight:600;letter-spacing:.05em;">موقع شارك</div></div>' : '')
+        + (qrOffer ? '<div style="text-align:center;"><div style="background:#1c1a18;padding:4px;border-radius:10px;border:1px solid rgba(201,166,117,.2);display:inline-block;"><img src="'+qrOffer+'" style="'+qrStyle+'"></div><div style="font-size:7px;color:#5a5450;margin-top:5px;font-weight:600;letter-spacing:.05em;">رابط العرض</div></div>' : '')
+        + (qrMaps  ? '<div style="text-align:center;"><div style="background:#1c1a18;padding:4px;border-radius:10px;border:1px solid rgba(201,166,117,.2);display:inline-block;"><img src="'+qrMaps+'"  style="'+qrStyle+'"></div><div style="font-size:7px;color:#5a5450;margin-top:5px;font-weight:600;letter-spacing:.05em;">خرائط قوقل</div></div>' : '')
         + '</div>';
 
-      var logoSrc = pageBase + 'logo.png';
-
-      /* Status badge color in dark palette */
-      var sBadgeClr = { sold:'rgba(163,50,42,.8)', reserved:'rgba(184,123,30,.8)', rented:'rgba(30,111,163,.8)', available:'rgba(37,87,67,.8)' };
-      var sBadgeTxt = { sold:'#f9b8b5', reserved:'#f9e2a0', rented:'#a0d4f9', available:'#80c8a0' };
-      var sBgC = sBadgeClr[rawOffer.status] || 'rgba(37,87,67,.8)';
-      var sTxC = sBadgeTxt[rawOffer.status] || '#80c8a0';
-
       var tpl = document.getElementById('sk-pdf-tpl');
+      /* Flex column — eliminates black gap between content and footer */
       tpl.innerHTML = ''
-      + '<div id="sk-pdf-page" style="width:794px;height:1123px;background:#121110;overflow:hidden;position:relative;direction:rtl;font-family:\'IBM Plex Sans Arabic\',Arial,sans-serif;color:#f4f0ea;">'
+      + '<div id="sk-pdf-page" style="width:794px;height:1123px;background:#121110;overflow:hidden;direction:rtl;font-family:\'IBM Plex Sans Arabic\',Arial,sans-serif;color:#f4f0ea;display:flex;flex-direction:column;">'
 
         /* ── Header ── */
-        + '<div style="display:flex;align-items:center;justify-content:space-between;padding:22px 36px 20px;border-bottom:1px solid rgba(201,166,117,.18);background:#1c1a18;">'
-          + '<img src="'+logoSrc+'" height="44" style="filter:brightness(0) invert(1);max-width:170px;display:block;">'
+        + '<div style="flex-shrink:0;display:flex;align-items:center;justify-content:space-between;padding:20px 36px 18px;background:#1c1a18;border-bottom:1px solid rgba(201,166,117,.2);">'
+          + (logoData
+              ? '<img src="'+logoData+'" height="40" style="filter:brightness(0) invert(1);max-width:160px;display:block;">'
+              : '<div style="font-size:22px;font-weight:800;color:#c9a675;letter-spacing:-.5px;">شارك</div>')
           + '<div style="text-align:left;">'
-            + '<div style="display:inline-block;border:1px solid rgba(201,166,117,.4);color:#c9a675;padding:5px 16px;border-radius:100px;font-size:11px;font-weight:700;letter-spacing:.04em;margin-bottom:4px;">عرض عقاري</div>'
-            + '<div style="font-size:9px;color:#6b6460;letter-spacing:.05em;">sharekre.sa</div>'
+            + '<div style="display:inline-block;border:1px solid rgba(201,166,117,.5);color:#c9a675;padding:5px 18px;border-radius:100px;font-size:10.5px;font-weight:700;letter-spacing:.05em;">عرض عقاري</div>'
+            + '<div style="font-size:9px;color:#5a5450;margin-top:5px;text-align:center;letter-spacing:.06em;">sharekre.sa</div>'
           + '</div>'
         + '</div>'
 
         /* ── Cover ── */
-        + '<div style="height:268px;overflow:hidden;position:relative;background:#252320;">'
+        + '<div style="flex-shrink:0;height:255px;overflow:hidden;position:relative;background:#1a1714;">'
           + coverHtml
-          + '<div style="position:absolute;inset:0;background:linear-gradient(to bottom,rgba(18,17,16,.15) 30%,rgba(18,17,16,.88) 100%);"></div>'
-          + '<div style="position:absolute;top:16px;right:16px;left:16px;display:flex;justify-content:space-between;">'
-            + '<div style="background:rgba(43,36,30,.8);border:1px solid rgba(201,166,117,.3);color:#c9a675;padding:5px 14px;border-radius:100px;font-size:10px;font-weight:700;">'+typeLabel+' · '+deal+'</div>'
-            + '<div style="background:'+sBgC+';color:'+sTxC+';padding:5px 14px;border-radius:100px;font-size:10px;font-weight:700;">'+status+'</div>'
+          + '<div style="position:absolute;inset:0;background:linear-gradient(to bottom,rgba(10,9,8,.1) 20%,rgba(10,9,8,.82) 100%);"></div>'
+          + '<div style="position:absolute;top:14px;right:14px;left:14px;display:flex;justify-content:space-between;align-items:flex-start;">'
+            + '<div style="background:rgba(28,22,16,.85);backdrop-filter:blur(6px);border:1px solid rgba(201,166,117,.35);color:#c9a675;padding:5px 15px;border-radius:100px;font-size:10px;font-weight:700;">'+typeLabel+' · '+deal+'</div>'
+            + '<div style="background:'+sBgC+';backdrop-filter:blur(6px);color:'+sTxC+';padding:5px 15px;border-radius:100px;font-size:10px;font-weight:700;">'+status+'</div>'
           + '</div>'
-          + '<div style="position:absolute;bottom:0;right:0;left:0;padding:18px 28px 20px;">'
-            + '<div style="font-size:21px;font-weight:700;color:#f4f0ea;line-height:1.35;margin-bottom:6px;text-shadow:0 2px 10px rgba(0,0,0,.5);">'+title+'</div>'
-            + '<div style="font-size:11.5px;color:#aaa398;display:flex;align-items:center;gap:5px;">📍 '+locLabel+'</div>'
+          + '<div style="position:absolute;bottom:0;right:0;left:0;padding:16px 28px 18px;">'
+            + '<div style="font-size:22px;font-weight:800;color:#f4f0ea;line-height:1.3;margin-bottom:7px;text-shadow:0 2px 16px rgba(0,0,0,.7);">'+title+'</div>'
+            + (locLabel ? '<div style="font-size:11px;color:#c9a675;font-weight:600;display:flex;align-items:center;gap:5px;"><span style="opacity:.7;">📍</span> '+locLabel+'</div>' : '')
           + '</div>'
         + '</div>'
 
         /* ── Stats strip ── */
-        + '<div style="display:grid;grid-template-columns:repeat(4,1fr);background:#1c1a18;border-bottom:1px solid rgba(201,166,117,.12);">'
-          + '<div style="padding:16px 8px;text-align:center;border-left:1px solid rgba(201,166,117,.1);border-top:2px solid #c9a675;">'
-            + '<div style="font-size:9px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#6b6460;margin-bottom:5px;">السعر</div>'
-            + '<div style="font-size:17px;font-weight:700;color:#c9a675;letter-spacing:-.3px;line-height:1.1;">'+priceStr+'</div>'
+        + '<div style="flex-shrink:0;display:grid;grid-template-columns:repeat(4,1fr);background:#181614;border-bottom:1px solid rgba(201,166,117,.1);">'
+          + '<div style="padding:14px 8px;text-align:center;border-top:2px solid #c9a675;border-left:1px solid rgba(201,166,117,.1);">'
+            + '<div style="font-size:8.5px;font-weight:700;letter-spacing:.1em;color:#5a5450;margin-bottom:5px;text-transform:uppercase;">السعر</div>'
+            + '<div style="font-size:16px;font-weight:800;color:#c9a675;line-height:1.1;letter-spacing:-.5px;">'+priceStr+'</div>'
           + '</div>'
-          + '<div style="padding:16px 8px;text-align:center;border-left:1px solid rgba(201,166,117,.1);">'
-            + '<div style="font-size:9px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#6b6460;margin-bottom:5px;">المساحة</div>'
-            + '<div style="font-size:16px;font-weight:700;color:#f4f0ea;letter-spacing:-.3px;line-height:1.1;">'+areaStr+'</div>'
+          + '<div style="padding:14px 8px;text-align:center;border-left:1px solid rgba(201,166,117,.1);">'
+            + '<div style="font-size:8.5px;font-weight:700;letter-spacing:.1em;color:#5a5450;margin-bottom:5px;text-transform:uppercase;">المساحة</div>'
+            + '<div style="font-size:15px;font-weight:700;color:#f4f0ea;line-height:1.1;letter-spacing:-.5px;">'+areaStr+'</div>'
           + '</div>'
-          + '<div style="padding:16px 8px;text-align:center;border-left:1px solid rgba(201,166,117,.1);">'
-            + '<div style="font-size:9px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#6b6460;margin-bottom:5px;">النوع</div>'
-            + '<div style="font-size:14px;font-weight:700;color:#f4f0ea;letter-spacing:-.3px;line-height:1.1;">'+typeLabel+'</div>'
+          + '<div style="padding:14px 8px;text-align:center;border-left:1px solid rgba(201,166,117,.1);">'
+            + '<div style="font-size:8.5px;font-weight:700;letter-spacing:.1em;color:#5a5450;margin-bottom:5px;text-transform:uppercase;">النوع</div>'
+            + '<div style="font-size:14px;font-weight:700;color:#f4f0ea;line-height:1.1;">'+typeLabel+'</div>'
           + '</div>'
-          + '<div style="padding:16px 8px;text-align:center;">'
-            + '<div style="font-size:9px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#6b6460;margin-bottom:5px;">الحالة</div>'
-            + '<div style="font-size:14px;font-weight:700;color:'+sTxC+';letter-spacing:-.3px;line-height:1.1;">'+status+'</div>'
+          + '<div style="padding:14px 8px;text-align:center;">'
+            + '<div style="font-size:8.5px;font-weight:700;letter-spacing:.1em;color:#5a5450;margin-bottom:5px;text-transform:uppercase;">الحالة</div>'
+            + '<div style="font-size:14px;font-weight:700;color:'+sTxC+';line-height:1.1;">'+status+'</div>'
           + '</div>'
         + '</div>'
 
-        /* ── Description ── */
-        + '<div style="padding:18px 28px;border-bottom:1px solid rgba(201,166,117,.1);background:#121110;">'
-          + (regaNo ? '<div style="font-size:9px;color:#6b6460;letter-spacing:.06em;margin-bottom:10px;font-weight:500;">رقم الإعلان العقاري: '+regaNo+'</div>' : '')
-          + (desc ? '<p style="font-size:12px;color:#aaa398;line-height:1.9;margin:0;white-space:pre-line;">'+desc.slice(0,320)+'</p>' : '')
+        /* ── Content (fills remaining space) ── */
+        + '<div style="flex:1;overflow:hidden;display:flex;flex-direction:column;padding:20px 28px 16px;gap:14px;background:#121110;">'
+          + (regaNo ? '<div style="font-size:9px;color:#5a5450;font-weight:600;letter-spacing:.06em;border-right:2px solid rgba(201,166,117,.4);padding-right:8px;">رقم الإعلان العقاري: '+regaNo+'</div>' : '')
+          + (featArr.length
+              ? '<div style="flex:1;overflow:hidden;">'
+                  + '<div style="font-size:9px;font-weight:700;letter-spacing:.1em;color:#6b6460;margin-bottom:12px;text-transform:uppercase;">المواصفات والمميزات</div>'
+                  + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px 20px;">'
+                  + featArr.map(function(f){ return '<div style="display:flex;align-items:flex-start;gap:7px;">'
+                    + '<div style="width:5px;height:5px;background:#c9a675;border-radius:50%;flex-shrink:0;margin-top:5px;"></div>'
+                    + '<div style="font-size:11.5px;color:#aaa398;line-height:1.5;">'+f+'</div>'
+                    + '</div>'; }).join('')
+                  + '</div>'
+                + '</div>'
+              : (desc ? '<div style="flex:1;overflow:hidden;"><p style="font-size:12px;color:#8a837a;line-height:1.9;margin:0;white-space:pre-line;">'+desc.slice(0,400)+'</p></div>' : '<div style="flex:1;"></div>'))
         + '</div>'
+
+        /* ── Divider ── */
+        + '<div style="flex-shrink:0;height:1px;background:linear-gradient(to left,rgba(201,166,117,.0),rgba(201,166,117,.3) 30%,rgba(201,166,117,.3) 70%,rgba(201,166,117,.0));margin:0 28px;"></div>'
 
         /* ── Footer ── */
-        + '<div style="position:absolute;bottom:0;left:0;right:0;background:#1c1a18;border-top:1px solid rgba(201,166,117,.18);">'
-          /* About */
-          + '<div style="padding:10px 28px;display:flex;align-items:flex-start;gap:10px;border-bottom:1px solid rgba(201,166,117,.1);">'
-            + '<div style="width:16px;height:1.5px;background:#c9a675;flex-shrink:0;margin-top:8px;border-radius:1px;"></div>'
-            + '<div style="font-size:9.5px;color:#6b6460;line-height:1.65;flex:1;"><b style="color:#aaa398;font-weight:600;">شركة ركن شارك العقارية</b> — منصة عقارية سعودية متخصصة في البيع والشراء والإيجار والتسويق العقاري. نقدم خدماتنا بمعايير احترافية مع فريق من المتخصصين لضمان أفضل تجربة لعملائنا.</div>'
+        + '<div style="flex-shrink:0;background:#1a1714;">'
+          + '<div style="padding:12px 28px;display:flex;align-items:center;gap:10px;border-bottom:1px solid rgba(201,166,117,.08);">'
+            + '<div style="width:18px;height:1.5px;background:#c9a675;flex-shrink:0;border-radius:1px;"></div>'
+            + '<div style="font-size:9px;color:#5a5450;line-height:1.6;"><b style="color:#7a7470;font-weight:600;">شركة ركن شارك العقارية</b> — منصة عقارية سعودية متخصصة في البيع والشراء والإيجار والتسويق. نقدم خدماتنا بمعايير احترافية مع فريق من المتخصصين لضمان أفضل تجربة لعملائنا.</div>'
           + '</div>'
-          /* Contact + QR */
-          + '<div style="padding:12px 28px 10px;display:flex;align-items:flex-end;justify-content:space-between;gap:12px;">'
+          + '<div style="padding:14px 28px 10px;display:flex;align-items:flex-end;justify-content:space-between;">'
             + '<div>'
-              + '<div style="font-size:8.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#6b6460;margin-bottom:5px;">تواصل معنا</div>'
-              + '<div style="font-size:20px;font-weight:700;color:#f4f0ea;letter-spacing:-.3px;line-height:1;margin-bottom:3px;">0539997060</div>'
-              + '<div style="font-size:10px;color:#6b6460;letter-spacing:.04em;">sharekre.sa</div>'
+              + '<div style="font-size:8px;font-weight:700;letter-spacing:.12em;color:#5a5450;margin-bottom:6px;text-transform:uppercase;">تواصل معنا</div>'
+              + '<div style="font-size:22px;font-weight:800;color:#f4f0ea;letter-spacing:-.5px;line-height:1;margin-bottom:4px;direction:ltr;text-align:right;">0539997060</div>'
+              + '<div style="font-size:9.5px;color:#5a5450;letter-spacing:.05em;">sharekre.sa</div>'
             + '</div>'
             + qrRow
           + '</div>'
-          /* Maps button */
-          + '<div id="sk-pdf-maps-btn" style="margin:0 28px 12px;background:#c9a675;color:#12100d;text-align:center;padding:12px;border-radius:10px;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:8px;letter-spacing:.02em;">'
+          + '<div id="sk-pdf-maps-btn" style="margin:0 20px 16px;background:linear-gradient(135deg,#c9a675 0%,#b8924f 100%);color:#12100d;text-align:center;padding:13px 20px;border-radius:12px;font-size:12.5px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:8px;letter-spacing:.03em;box-shadow:0 4px 20px rgba(201,166,117,.2);">'
             + '📍 عرض الموقع في خرائط قوقل'
           + '</div>'
         + '</div>'
+
       + '</div>';
 
       var pageNode = document.getElementById('sk-pdf-page');
+      var mapsBtn  = document.getElementById('sk-pdf-maps-btn');
+
+      /* Small delay so browser paints the hidden template (images layout) */
+      await new Promise(function(r){ setTimeout(r, 200); });
 
       var canvas = await html2canvas(pageNode, {
         scale: 2,
@@ -435,16 +475,23 @@ body { margin:0; background:var(--surface-100); }
         logging: false
       });
 
+      /* Measure Maps button position relative to page node for accurate PDF link */
+      var pageRect = pageNode.getBoundingClientRect();
+      var btnRect  = mapsBtn.getBoundingClientRect();
+      var pxPerMmX = 210 / 794;
+      var pxPerMmY = 297 / 1123;
+      var linkX = (btnRect.left - pageRect.left) * pxPerMmX;
+      var linkY = (btnRect.top  - pageRect.top)  * pxPerMmY;
+      var linkW = btnRect.width  * pxPerMmX;
+      var linkH = btnRect.height * pxPerMmY;
+
       var { jsPDF } = window.jspdf;
       var pdf = new jsPDF({ orientation:'portrait', unit:'mm', format:'a4' });
-      var pW = pdf.internal.pageSize.getWidth();   /* 210 */
-      var pH = pdf.internal.pageSize.getHeight();  /* 297 */
+      var pW = pdf.internal.pageSize.getWidth();
+      var pH = pdf.internal.pageSize.getHeight();
       var imgData = canvas.toDataURL('image/jpeg', 0.95);
       pdf.addImage(imgData, 'JPEG', 0, 0, pW, pH);
-
-      /* Clickable Maps link over the button area (approx bottom 30mm of page) */
-      var mapsBtnTop = pH - 30;    /* ~267mm */
-      pdf.link(5, mapsBtnTop, pW - 10, 11, { url: mapsUrl });
+      pdf.link(linkX, linkY, linkW, linkH, { url: mapsUrl });
 
       tpl.innerHTML = '';
 
