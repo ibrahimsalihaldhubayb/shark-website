@@ -559,13 +559,16 @@ body { margin:0; background:var(--surface-100); }
     }
   }, true); /* capture so we intercept before bundle.js */
 
-  /* ── Service row: "طلب تسويق عقار" and "مهتم بالاستثمار" ── */
-  /* Sharek's default service cards link to WA; override for marketing request */
+  /* ── Service row: custom WA message per card ── */
+  var _svcMsgs = [
+    'السلام عليكم، أنا مهتم بطلب تسويق عقاري مع شارك العقارية',
+    'السلام عليكم، أنا مهتم باستعراض الفرص الاستثمارية العقارية مع شارك',
+    'السلام عليكم، أنا مهتم بالتسجيل في أحد مشاريع شارك العقارية',
+    'السلام عليكم، أنا مهتم بخدمة إدارة الأملاك مع شارك العقارية'
+  ];
   app.querySelectorAll('.sk-svc').forEach(function(svc, i){
-    if (i === 0) { /* طلب تسويق */
-      var link = svc.querySelector('.sk-link');
-      if (link) link.href = WA + '?text=' + encodeURIComponent('السلام عليكم، أود تسويق عقاري مع شارك العقارية');
-    }
+    var link = svc.querySelector('.sk-link');
+    if (link && _svcMsgs[i]) link.href = WA + '?text=' + encodeURIComponent(_svcMsgs[i]);
   });
 
   /* ── Wire share sheet buttons ── */
