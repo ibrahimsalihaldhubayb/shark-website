@@ -654,12 +654,12 @@ body { margin:0; background:var(--surface-100); }
     var loc = city + (district ? '، ' + district : '');
 
     var lines = [title];
-    if (typeLabel || deal) lines.push('🏠 ' + [typeLabel, deal].filter(Boolean).join(' · '));
-    if (loc) lines.push('📍 ' + loc);
-    if (priceStr) lines.push('💰 ' + priceStr);
-    if (areaStr) lines.push('📐 ' + areaStr);
+    if (typeLabel || deal) lines.push([typeLabel, deal].filter(Boolean).join(' · '));
+    if (loc) lines.push(loc);
+    if (priceStr) lines.push(priceStr);
+    if (areaStr) lines.push(areaStr);
     lines.push('');
-    lines.push('🔗 ' + url);
+    lines.push(url);
     var shareText = lines.join('\n');
 
     if (navigator.share) {
