@@ -635,11 +635,40 @@ body { margin:0; background:var(--surface-100); }
     var o = _rawOffers.find(function(x){ return (x.id||'') === _shareOfferId; });
     var pageBase = location.origin + location.pathname.replace(/[^\/]*$/, '');
     var url = pageBase + 'index.html?offer=' + encodeURIComponent(_shareOfferId);
-    var t = o ? (o.ar||o.name||'عرض عقاري') : 'عرض عقاري';
+
+    /* Build rich offer summary for share text */
+    var title = o ? (o.ar || o.name || 'عرض عقاري') : 'عرض عقاري';
+    var typeMap = { warehouses:'مستودع', lands:'أرض', villas:'فيلا', apartments:'شقة', commercial:'تجاري', office:'مكتب', farm:'مزرعة' };
+    var typeLabel = o ? (typeMap[o.type] || o.type || '') : '';
+    var deal = o ? (o.deal || o.dealType || 'للبيع') : '';
+    var rawPrice = o && o.price ? String(o.price).replace(/,/g,'') : null;
+    var priceStr = rawPrice && !isNaN(Number(rawPrice))
+      ? Number(rawPrice).toLocaleString('en-US') + ' ر.س'
+      : (o && o.price ? o.price : '');
+    var areaRaw = o && o.area ? String(o.area).replace(/,/g,'') : null;
+    var areaStr = areaRaw && !isNaN(Number(areaRaw))
+      ? Number(areaRaw).toLocaleString('en-US') + ' م²'
+      : (o && o.area ? o.area + ' م²' : '');
+    var city = o ? (o.city || '') : '';
+    var district = o ? (o.district || '') : '';
+    var loc = city + (district ? '، ' + district : '');
+
+    var lines = [title];
+    if (typeLabel || deal) lines.push('🏠 ' + [typeLabel, deal].filter(Boolean).join(' · '));
+    if (loc) lines.push('📍 ' + loc);
+    if (priceStr) lines.push('💰 ' + priceStr);
+    if (areaStr) lines.push('📐 ' + areaStr);
+    lines.push('');
+    lines.push('🔗 ' + url);
+    var shareText = lines.join('\n');
+
     if (navigator.share) {
-      navigator.share({ title: t, url: url }).catch(function(){});
+      navigator.share({ title: title, text: shareText, url: url }).catch(function(){});
     } else if (navigator.clipboard) {
-      navigator.clipboard.writeText(url);
+      navigator.clipboard.writeText(shareText).then(function(){
+        var btn = document.getElementById('sk-share-link-btn');
+        if (btn) { var prev = btn.textContent; btn.textContent = '✓ تم النسخ'; setTimeout(function(){ btn.textContent = prev; }, 2000); }
+      });
     }
   });
 
