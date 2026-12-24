@@ -229,6 +229,24 @@ body { margin:0; background:var(--surface-100); }
     });
   }
 
+  /* ── Presence tracking ── */
+  (function(){
+    if (!_db) return;
+    var _presId = 'p-' + Math.random().toString(36).slice(2) + Date.now().toString(36);
+    var _presRef = _db.collection('presence').doc(_presId);
+    function _beat(){
+      _presRef.set({ _ts: Date.now(), page: location.pathname + location.search }).catch(function(){});
+    }
+    _beat();
+    setInterval(_beat, 30000);
+    function _leave(){ try{ _presRef.delete(); }catch(e){} }
+    window.addEventListener('beforeunload', _leave);
+    document.addEventListener('visibilitychange', function(){
+      if (document.visibilityState === 'hidden') _leave();
+      else _beat();
+    });
+  })();
+
   if (_db) {
     _db.collection('offers').orderBy('_ts','desc').get()
       .then(function(snap){
