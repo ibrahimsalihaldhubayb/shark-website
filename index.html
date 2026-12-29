@@ -148,7 +148,10 @@ body{background:var(--dark);color:var(--text)}
 .o-price{font-size:17px;font-weight:900;color:var(--gold)}
 .o-meta{display:flex;gap:12px;margin-top:10px;padding-top:10px;border-top:1px solid var(--border);font-size:12px;color:var(--sub)}
 .o-empty{text-align:center;padding:48px 0;color:var(--sub);font-size:14px;grid-column:1/-1}
-.o-card-actions{padding:0 16px 12px}
+.o-card-actions{padding:0 16px 12px;display:flex;gap:8px}
+.o-map-btn{display:inline-flex;align-items:center;gap:5px;padding:7px 13px;border-radius:20px;border:1px solid rgba(66,133,244,.35);background:rgba(66,133,244,.08);color:#6ea8fe;font-size:12px;font-weight:600;text-decoration:none;font-family:'Cairo',sans-serif;transition:.2s;white-space:nowrap}
+.o-map-btn:hover{background:rgba(66,133,244,.18);border-color:rgba(66,133,244,.6)}
+.o-int-btn{flex:1}
 .o-int-btn{width:100%;padding:9px;background:rgba(200,169,110,.1);border:1px solid rgba(200,169,110,.3);color:var(--gold);border-radius:8px;font-family:'Cairo',sans-serif;font-size:12px;font-weight:700;cursor:pointer;transition:.2s}
 .o-int-btn:hover{background:rgba(200,169,110,.2)}
 
@@ -918,7 +921,9 @@ body{background:var(--dark);color:var(--text)}
         +'<div class="o-loc"><svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/></svg>'+esc((o.city||'')+(o.district?' · '+o.district:''))+'</div>'
         +'<div class="o-price">'+fmt(o.price)+'</div>'
         +((o.area||o.beds)?'<div class="o-meta">'+(o.area?'<span>📐 '+o.area+' م²</span>':'')+(o.beds?'<span>🛏 '+o.beds+'</span>':'')+'</div>':'')
-        +'<div class="o-card-actions"><button class="o-int-btn" onclick="event.stopPropagation();openInterest(\''+esc(o.id||'')+'\',\''+esc(o.ar||o.name||'')+'\')" >تسجيل اهتمام</button></div>'
+        +'<div class="o-card-actions">'
+        +(o.lat&&o.lng?'<a class="o-map-btn" href="https://www.google.com/maps?q='+o.lat+','+o.lng+'" target="_blank" rel="noopener" onclick="event.stopPropagation()"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg>خرائط Google</a>':'')
+        +'<button class="o-int-btn" onclick="event.stopPropagation();openInterest(\''+esc(o.id||'')+'\',\''+esc(o.ar||o.name||'')+'\')" >تسجيل اهتمام</button></div>'
         +'</div></div>';
     }).join('');
   }
@@ -956,7 +961,10 @@ body{background:var(--dark);color:var(--text)}
       +'<button class="btn-int-od" onclick="openInterest(\''+esc(id)+'\',\''+esc(o.ar||o.name||'')+'\')" type="button">✦ سجّل اهتمامك بهذا العرض</button>'
       +'</div>'
       +'</div>';
-    document.getElementById('mod-offer').classList.add('open');
+    var modOffer=document.getElementById('mod-offer');
+    modOffer.classList.add('open');
+    var odModal=modOffer.querySelector('.modal');
+    if(odModal) odModal.scrollTop=0;
     history.replaceState(null,'','?offer='+encodeURIComponent(id));
   };
   window.shareOffer=function(id){
