@@ -149,13 +149,18 @@ async function syncEmployees(manual){
       // First run on Firestore: publish this device's list so every device shares it.
       for(const e of getEmployees()){ if(!e._created) e._created = Date.now(); await pushEmployee(e); }
     }
-    const [ls, ds] = await Promise.race([Promise.all([_db.collection('employee_ledger').get(), _db.collection('deals').get()]), empTimeout(8000)]);
+    // Only managers may read everyone's ledger; other employees read their own entries.
+    const ledger = _db.collection('employee_ledger');
+    const [ls, ds] = await Promise.race([Promise.all([(canAccess('employees') ? ledger : ledger.where('username','==',_currentUser.username)).get(), _db.collection('deals').get()]), empTimeout(8000)]);
     ss(LEDGER_KEY, ls.docs.map(d=>({...d.data(), id:d.id})));
     const deals = {}; (gs('shark_deals')||[]).forEach(d=>{ deals[d.id]=d; }); ds.docs.forEach(d=>{ deals[d.id]={...d.data(), id:d.id}; });
     ss('shark_deals', Object.values(deals).sort((a,b)=>(b._ts||0)-(a._ts||0)));
     ok = true;
     if(manual) showToast('تمت مزامنة الموظفين');
-  }catch(err){ console.warn('employees sync', err); if(manual) showToast('تعذّرت المزامنة — عرض البيانات المحلية'); }
+  }catch(err){
+    console.warn('employees sync', err);
+    if(StaffAuth.denied(err)){ alert('انتهت جلستك أو تم إيقاف حسابك — سجّل الدخول من جديد'); doLogout(); return; }
+    if(manual) showToast('تعذّرت المزامنة — عرض البيانات المحلية'); }
   refreshCurrentUser(ok);
   if(ok) remindWhatsappLink();
   if(_currentUser) renderEmployees();
@@ -167,8 +172,20 @@ async function doLogin(){
   if(!u || !p){ $('login-err').textContent='أدخل اسم المستخدم وكلمة المرور'; return; }
   const btn = document.querySelector('#login .sh-btn-primary') || document.querySelector('#login button'); const label = btn ? btn.textContent : '';
   if(btn){ btn.disabled = true; btn.textContent = 'جاري التحقق...'; } $('login-err').textContent = '';
+  const done = (text)=>{ if(btn){ btn.disabled = false; btn.textContent = label; } if(text){ $('login-err').style.color=''; $('login-err').textContent = text; $('pass-input').value=''; } };
+  let auth;
+  try{ if(!_db) initFirebase(); auth = await StaffAuth.login(u, p); }
+  catch(e){ console.warn('login', e); return done(StaffAuth.explain(e)); }
+  if(auth.emp){
+    done();
+    if(auth.emp.status==='suspended'){ await StaffAuth.logout(); return done('هذا الحساب موقوف — راجع الإدارة'); }
+    const list = getEmployees().filter(x=>x.username!==auth.emp.username).concat([auth.emp]); ss(EMP_KEY, list);
+    return enterDashboard(auth.emp);
+  }
+  // Accounts created before Firebase Authentication: verify the old way, then move them over.
   let fetchErr = null;
   try{ const remote = await fetchEmployeesRemote(); if(remote.length) ss(EMP_KEY, sortEmps(remote)); }catch(e){ fetchErr = e; console.warn('login: using local employees', e); }
+  if(auth.enabled && fetchErr) return done(StaffAuth.denied(fetchErr) ? 'اسم المستخدم أو كلمة المرور غير صحيحة' : 'تعذّر الاتصال بالخادم — تحقق من الإنترنت');
   const emp = findEmployee(u);
   if(!emp){
     if(btn){ btn.disabled = false; btn.textContent = label; }
@@ -179,27 +196,39 @@ async function doLogin(){
   if(btn){ btn.disabled = false; btn.textContent = label; }
   if(!ok){ $('login-err').style.color=''; $('login-err').textContent='اسم المستخدم أو كلمة المرور غير صحيحة'; $('pass-input').value=''; return; }
   if(emp.status==='suspended'){ $('login-err').style.color=''; $('login-err').textContent='هذا الحساب موقوف — راجع الإدارة'; return; }
-  if(!emp.passHash && emp.password){ await setPassword(emp, p); pushEmployee(emp).catch(e=>console.warn('pass migrate', e)); }
+  if(auth.enabled){
+    try{ await StaffAuth.migrate(emp, p); await pushEmployee(emp); }
+    catch(e){ console.warn('auth migrate', e); await StaffAuth.logout(); return done(e.code==='auth/weak-password' ? 'كلمة مرورك قصيرة — اطلب من المدير تعيين كلمة من 6 أحرف على الأقل' : StaffAuth.explain(e)); }
+  }
+  else if(!emp.passHash && emp.password){ await setPassword(emp, p); pushEmployee(emp).catch(e=>console.warn('pass migrate', e)); }
+  enterDashboard(emp);
+}
+function enterDashboard(emp){
   _currentUser = {username:emp.username, role:emp.role||'موظف', name:emp.name||emp.username};
   sessionStorage.setItem(SESSION_KEY,'1'); sessionStorage.setItem('shark_user', JSON.stringify(_currentUser));
   $('login').style.display='none'; $('dashboard').style.display='block'; init();
 }
-window.addEventListener('load', ()=>{
+window.addEventListener('load', async ()=>{
   if(sessionStorage.getItem(SESSION_KEY)!=='1') return;
   _currentUser = JSON.parse(sessionStorage.getItem('shark_user')||'null');
   if(!_currentUser){ sessionStorage.removeItem(SESSION_KEY); return; }
+  if(!_db) initFirebase();
+  if(!(await StaffAuth.restore())){ sessionStorage.removeItem(SESSION_KEY); sessionStorage.removeItem('shark_user'); await StaffAuth.logout(); return; }
   $('login').style.display='none'; $('dashboard').style.display='block'; init();
 });
 
+async function changeOwnPassword(emp, old, nw){
+  if(emp && emp.uid) return StaffAuth.changeOwn(old, nw);
+  if(!emp || !(await checkPassword(emp, old))) throw Object.assign(new Error('كلمة المرور الحالية غير صحيحة'), {shown:true});
+  await setPassword(emp, nw); await pushEmployee(emp);
+}
 async function changePass(){
   const old=$('old-pass').value, nw=$('new-pass').value, nw2=$('new-pass2').value; const msg=$('pass-msg');
   const err = t=>{ msg.style.color='#ef4444'; msg.textContent=t; };
   const emp = findEmployee(_currentUser && _currentUser.username);
-  if(!emp || !(await checkPassword(emp, old))) return err('كلمة المرور الحالية غير صحيحة');
   if(nw.length<6) return err('كلمة المرور يجب أن تكون 6 أحرف على الأقل');
   if(nw!==nw2) return err('كلمتا المرور غير متطابقتين');
-  await setPassword(emp, nw);
-  try{ await pushEmployee(emp); }catch(e){ return err('تعذّر الحفظ — تحقق من الاتصال'); }
+  try{ await changeOwnPassword(emp, old, nw); }catch(e){ return err(StaffAuth.explain(e)); }
   msg.style.color='#10b981'; msg.textContent='تم تغيير كلمة المرور بنجاح';
   ['old-pass','new-pass','new-pass2'].forEach(id=>$(id).value='');
 }
@@ -229,7 +258,7 @@ function renderEmployees(){
     const stars = [0,1,2,3,4].map(i=>`<span style="color:${i<rating?'#f59e0b':'#d1d5db'}">★</span>`).join('');
     const canDel = e.username!==me && e.username!=='admin';
     return `<tr>
-      <td><div class="emp-cell"><span class="emp-avatar">${h(empInitial(e))}</span><div><div class="en">${h(empName(e))}</div><div class="eu">@${h(e.username)}${e.jobTitle?' · '+h(e.jobTitle):''}</div><div class="eu" style="color:${normPhone(e.whatsapp)?'#16a34a':'#9ca3af'}">${normPhone(e.whatsapp)?'واتساب مربوط ✓':'واتساب غير مربوط'}</div></div></div></td>
+      <td><div class="emp-cell"><span class="emp-avatar">${h(empInitial(e))}</span><div><div class="en">${h(empName(e))}</div><div class="eu">@${h(e.username)}${e.jobTitle?' · '+h(e.jobTitle):''}</div><div class="eu" style="color:${normPhone(e.whatsapp)?'#16a34a':'#9ca3af'}">${normPhone(e.whatsapp)?'واتساب مربوط ✓':'واتساب غير مربوط'}</div><div class="eu" style="color:${e.uid?'#16a34a':'#b45309'}">${e.uid?'دخول محمي ✓':'لم ينتقل للدخول المحمي'}</div></div></div></td>
       <td><span class="badge badge-gold">${h(e.role||'موظف')}</span></td>
       <td><span class="emp-status ${st}">${st==='active'?'نشط':'موقوف'}</span></td>
       <td style="font-size:12px;color:var(--sub)">${perms.length}/${ALL_PERMS.length}${Array.isArray(e.perms)&&e.username!=='admin'?' · مخصصة':''}</td>
@@ -241,7 +270,7 @@ function renderEmployees(){
   const active = emps.filter(e=>e.status!=='suspended').length;
   $('emp-stats').innerHTML = [
     ['عدد الموظفين', emps.length], ['الحسابات النشطة', active], ['الحسابات الموقوفة', emps.length-active],
-    ['مجموع الرواتب الشهرية', money(salaries)], ['إجمالي المستحقات', money(totalDue)]
+    ['دخول محمي', emps.filter(e=>e.uid).length+' من '+emps.length], ['مجموع الرواتب الشهرية', money(salaries)], ['إجمالي المستحقات', money(totalDue)]
   ].map(([l,v])=>`<div class="stat-card" style="text-align:center"><div class="stat-val" style="font-size:22px">${v}</div><div class="stat-label">${l}</div></div>`).join('');
 }
 
@@ -304,8 +333,14 @@ async function saveEmployee(){
     e.perms = Array.from($('emp-perms-grid').querySelectorAll('input:checked')).map(i=>i.value);
   } else { delete e.perms; }
   if(_currentUser && editId===_currentUser.username && !empPerms(e).includes('employees')){ alert('لا يمكنك إزالة صلاحية "إدارة الموظفين" من حسابك'); return; }
-  if(pass) await setPassword(e, pass);
+  const own = !!(_currentUser && editId===_currentUser.username);
+  if(own && e.uid && (pass || usernameChanged)){ alert('غيّر كلمة مرورك من ملفك الشخصي، ولا يمكن تغيير اسم المستخدم لحسابك وأنت داخل به'); return; }
+  if(usernameChanged && e.uid && !pass){ alert('عند تغيير اسم المستخدم عيّن كلمة مرور جديدة للموظف'); return; }
   const btn = $('emp-save-btn'); btn.disabled = true;
+  if(pass){
+    try{ if(own || !(await StaffAuth.assign(e, pass))) await setPassword(e, pass); }
+    catch(err){ console.warn('assign password', err); btn.disabled = false; alert(StaffAuth.explain(err)); return; }
+  }
   try{
     await pushEmployee(e);
     if(usernameChanged){
@@ -392,10 +427,8 @@ function renderEmployeeProfile(){
 async function changeMyPassFromProfile(){
   const msg = $('pf-msg'); const err = t=>{ msg.style.color='#ef4444'; msg.textContent=t; };
   const emp = findEmployee(_currentUser.username);
-  if(!emp || !(await checkPassword(emp, $('pf-old').value))) return err('كلمة المرور الحالية غير صحيحة');
   const nw = $('pf-new').value; if(nw.length<6) return err('6 أحرف على الأقل');
-  await setPassword(emp, nw);
-  try{ await pushEmployee(emp); }catch(e){ return err('تعذّر الحفظ — تحقق من الاتصال'); }
+  try{ await changeOwnPassword(emp, $('pf-old').value, nw); }catch(e){ return err(StaffAuth.explain(e)); }
   msg.style.color='#10b981'; msg.textContent='تم التغيير'; $('pf-old').value=''; $('pf-new').value='';
 }
 

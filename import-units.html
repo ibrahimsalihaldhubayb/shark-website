@@ -6,6 +6,8 @@
 <title>استيراد قطع المشروع — شارك</title>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="staff-auth.js?v=1"></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:'Segoe UI',Arial,sans-serif;background:#f4f5f7;color:#1a1a2e;padding:20px;direction:rtl}
@@ -56,6 +58,13 @@ tr:hover td{background:#fafafa}
     <option value="">— جاري تحميل المشاريع —</option>
   </select>
   <div id="proj-info" style="margin-top:10px;font-size:12px;color:#6b7280"></div>
+</div>
+
+<div class="card">
+  <label for="staff-user">دخول الموظف</label>
+  <div style="display:flex;gap:8px;flex-wrap:wrap"><input id="staff-user" type="text" dir="ltr" placeholder="اسم المستخدم" autocomplete="username" style="flex:1;min-width:140px;padding:10px;border:1px solid #d1d5db;border-radius:8px;font:inherit">
+  <input id="staff-pass" type="password" aria-label="كلمة المرور" placeholder="كلمة المرور" autocomplete="current-password" style="flex:1;min-width:140px;padding:10px;border:1px solid #d1d5db;border-radius:8px;font:inherit"></div>
+  <div class="hint">نفس اسم المستخدم وكلمة المرور في مساحة شارك</div>
 </div>
 
 <!-- Step 2: Paste data -->
@@ -255,6 +264,14 @@ async function importUnits(){
 
   var btn=document.getElementById('import-btn');
   var imsg=document.getElementById('import-msg');
+  if(!StaffAuth.active()){
+    var user=document.getElementById('staff-user').value.trim(), pass=document.getElementById('staff-pass').value;
+    if(!user||!pass){ alert('أدخل اسم المستخدم وكلمة المرور أولاً'); return; }
+    try{
+      var r=await StaffAuth.login(user,pass);
+      if(!r.emp&&r.enabled){ alert('بيانات الدخول غير صحيحة، أو لم تدخل المساحة بعد تفعيل الحماية'); return; }
+    }catch(e){ alert(StaffAuth.explain(e)); return; }
+  }
   btn.disabled=true; btn.textContent='جاري الاستيراد...';
   imsg.style.display='none';
 

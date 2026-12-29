@@ -9,9 +9,11 @@
 <link href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@400;600;700&family=IBM+Plex+Sans+Arabic:wght@300;400;500;600&family=Cormorant+Garamond:wght@400;500&display=swap" rel="stylesheet">
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="staff-auth.js?v=1"></script>
 <script src="clients.js?v=3"></script>
 <script src="offer-share.js?v=2"></script>
-<script src="admin-employees.js?v=3"></script>
+<script src="admin-employees.js?v=4"></script>
 <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
@@ -973,11 +975,26 @@ var _currentUser = null;
 var _clientFilter = 'all'; // ── FIREBASE ──
 function initFirebase(){ var cfg={apiKey:"AIzaSyCJ59kjkb7mZ7pcsLImkT4L2-fdHFDTVko",authDomain:"sharek-re.firebaseapp.com",projectId:"sharek-re",storageBucket:"sharek-re.firebasestorage.app",messagingSenderId:"1000796915275",appId:"1:1000796915275:web:bb556f80db9d2f7f99efce"}; if(!firebase.apps.length) firebase.initializeApp(cfg); _db=firebase.firestore();
 }
-async function loadAllFromFirestore(){ const tout = ms => new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),ms)); try{ var [os,cs,ps,ts]=await Promise.race([ Promise.all([ _db.collection('offers').get(), _db.collection('clients').get(), _db.collection('promos').get(), _db.collection('tasks').get() ]), tout(15000).then(()=>{throw new Error('timeout');}) ]); /* merge local-pending items (saved after last Firestore read) into Firestore results */
+// رقم المالك خاص: العروض يقرأها زوار الموقع، لذلك يُحفظ في offer_docs/owner-{id} المخصص للموظفين
+function saveOwnerPhone(id, phone){ return _db.collection('offer_docs').doc('owner-'+id).set({ownerOf:id, ownerPhone:phone||''}); }
+async function loadOwnerPhones(offers){
+  try{
+    const snap=await _db.collection('offer_docs').where('ownerOf','>','').get(); const m={}; snap.docs.forEach(d=>{ m[d.data().ownerOf]=d.data().ownerPhone; });
+    for(const o of offers){
+      const old=o.ownerPhone; if(!old && m[o.id]) o.ownerPhone=m[o.id];
+      /* ينقل الأرقام القديمة من بيانات العرض العامة */
+      if(StaffAuth.active() && (canAccess('offers')||canAccess('workspace-offers'))){
+        if(old){ await saveOwnerPhone(o.id, old); await _db.collection('offers').doc(o.id).update({ownerPhone:firebase.firestore.FieldValue.delete()}); }
+      }
+    }
+  }catch(e){ console.warn('owner phones', e); }
+}
+async function loadAllFromFirestore(){ const tout = ms => new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),ms)); try{ var [os,cs,ps,ts]=await Promise.race([ Promise.all(['offers','clients','promos','tasks'].map(c=>_db.collection(c).get().catch(e=>{ if(StaffAuth.denied(e)) return {docs:[]}; throw e; }))), tout(15000).then(()=>{throw new Error('timeout');}) ]); /* merge local-pending items (saved after last Firestore read) into Firestore results */
 function _mergeLocal(fsArr, localArr){
   var m={}; fsArr.forEach(function(x){m[x.id]=x;}); localArr.forEach(function(x){if(!m[x.id])m[x.id]=x;}); return Object.values(m).sort(function(a,b){return (b._ts||0)-(a._ts||0);});
 }
 var fsOffers=os.docs.map(d=>({...d.data(),id:d.id}));
+await loadOwnerPhones(fsOffers);
 var fsClients=cs.docs.map(d=>({...d.data(),id:d.id}));
 var fsPromos=ps.docs.map(d=>({...d.data(),id:d.id}));
 _offersCache=_mergeLocal(fsOffers, gs(OFFERS_KEY)||[]); _clientsCache=_mergeLocal(fsClients, gs(CLIENTS_KEY)||[]); _promosCache=_mergeLocal(fsPromos, gs('shark_promos')||[]); const fsT=ts.docs.map(d=>({...d.data(),id:d.id})); const localT=gs('shark_tasks')||[]; const merged={}; localT.forEach(t=>{merged[t.id]=t;}); fsT.forEach(t=>{merged[t.id]=t;}); _allTasksCache=Object.values(merged).sort((a,b)=>(b._ts||0)-(a._ts||0)); ss(OFFERS_KEY, _offersCache); ss(CLIENTS_KEY, _clientsCache); syncOffersToSheet(); ss('shark_promos', _promosCache); ss('shark_tasks', _allTasksCache); }catch(e){ console.warn('Firestore error:',e); _offersCache=gs(OFFERS_KEY)||[]; _clientsCache=gs(CLIENTS_KEY)||[]; _promosCache=gs('shark_promos')||[]; _allTasksCache=gs('shark_tasks')||[]; var hasLocal=_offersCache.length||_clientsCache.length||_allTasksCache.length; if(!hasLocal) showToast(' تعذّر الاتصال — لا توجد بيانات محلية'); }
@@ -1002,7 +1019,7 @@ function esc(s){ return (s||'').replace(/'/g,"\\'"); } // ═══════�
 // AUTH & EMPLOYEES
 // ══════════════════════════════════════════════
 // Employees, login, permissions and profile live in admin-employees.js
-function doLogout(){ sessionStorage.removeItem(SESSION_KEY); sessionStorage.removeItem('shark_user'); location.reload(); }
+function doLogout(){ sessionStorage.removeItem(SESSION_KEY); sessionStorage.removeItem('shark_user'); StaffAuth.logout().then(()=>location.reload()); }
 // ══════════════════════════════════════════════
 // INIT
 // ══════════════════════════════════════════════
@@ -1119,9 +1136,9 @@ function autoFillCityCoords(city){ var c=CITY_COORDS_ADM[city.trim()]; if(c){ $(
     $('coords-status').textContent='✓ تم استخراج الإحداثيات: '+lat+', '+lng;
     $('coords-status').style.color='#10b981';
   } else { $('coords-status').textContent='لم يتم التعرف على الإحداثيات — جرب نسخ الرابط من شريط العنوان مباشرة'; $('coords-status').style.color='#f59e0b'; }
-} async function saveOffer(){ const name=$('of-name').value.trim(); if(!name){ alert('الرجاء إدخال اسم العرض'); return; } const features=[...document.querySelectorAll('[name="feat"]:checked')].map(cb=>cb.value); const editId=$('offer-edit-id').value; const rec={ id: editId||ouid(), ar:name, name:name, type:$('of-type').value, price:Number($('of-price').value.replace(/,/g,''))||0, area:Number($('of-area').value)||0, city:$('of-city').value.trim(), district:$('of-district').value.trim(), desc:$('of-desc').value.trim(), lat:$('of-lat').value||'', lng:$('of-lng').value||'', regaNo:$('of-rega').value.trim()||'', targetDate:$('of-target').value||'', ownerPhone:$('of-owner-phone').value.trim()||'', responsibleEmp:$('of-responsible').value||'', coverImg:$('of-cover-b64').value||'', gallery:_galleryB64.join('\n'), facade:$('of-facade').value.trim(), plots:$('of-plots').value.trim(), planImg:_planB64, features, status:'available', published:$('of-published').checked, exclusive:$('of-exclusive').checked, beds:0, baths:0, map:'', en:name, _ts: editId?(_offersCache.find(o=>o.id===editId)?._ts||Date.now()):Date.now() }; if(editId){ const idx=_offersCache.findIndex(o=>o.id===editId); if(idx>=0) _offersCache[idx]=rec; else _offersCache.unshift(rec); } else { _offersCache.unshift(rec); } ss(OFFERS_KEY,_offersCache); closeModal('modal-offer'); renderOffers(); renderDeals(); if(typeof renderOffersMap==='function') renderOffersMap(); showToast('جاري الحفظ...'); try{ await _db.collection('offers').doc(rec.id).set(rec); if(rec.published) syncOffersToSheet(rec); const agrNote = $('of-agreement-note').value.trim(); if(!editId && agrNote){ const author = (_currentUser&&(_currentUser.name||_currentUser.username))||'موظف'; const noteId = 'N-agree-'+Date.now(); await _db.collection('offer_notes').doc(noteId).set({ id: noteId, offerId: rec.id, text:' اتفاق: '+agrNote, author, date:nowAr(), _ts:Date.now() }); } showToast('تم حفظ العرض '); } catch(e){ console.error(e); showToast(' خطأ في الحفظ'); }
+} async function saveOffer(){ const name=$('of-name').value.trim(); if(!name){ alert('الرجاء إدخال اسم العرض'); return; } const features=[...document.querySelectorAll('[name="feat"]:checked')].map(cb=>cb.value); const editId=$('offer-edit-id').value; const rec={ id: editId||ouid(), ar:name, name:name, type:$('of-type').value, price:Number($('of-price').value.replace(/,/g,''))||0, area:Number($('of-area').value)||0, city:$('of-city').value.trim(), district:$('of-district').value.trim(), desc:$('of-desc').value.trim(), lat:$('of-lat').value||'', lng:$('of-lng').value||'', regaNo:$('of-rega').value.trim()||'', targetDate:$('of-target').value||'', ownerPhone:$('of-owner-phone').value.trim()||'', responsibleEmp:$('of-responsible').value||'', coverImg:$('of-cover-b64').value||'', gallery:_galleryB64.join('\n'), facade:$('of-facade').value.trim(), plots:$('of-plots').value.trim(), planImg:_planB64, features, status:'available', published:$('of-published').checked, exclusive:$('of-exclusive').checked, beds:0, baths:0, map:'', en:name, _ts: editId?(_offersCache.find(o=>o.id===editId)?._ts||Date.now()):Date.now() }; if(editId){ const idx=_offersCache.findIndex(o=>o.id===editId); if(idx>=0) _offersCache[idx]=rec; else _offersCache.unshift(rec); } else { _offersCache.unshift(rec); } ss(OFFERS_KEY,_offersCache); closeModal('modal-offer'); renderOffers(); renderDeals(); if(typeof renderOffersMap==='function') renderOffersMap(); showToast('جاري الحفظ...'); try{ await saveOwnerPhone(rec.id, rec.ownerPhone); const pub=Object.assign({},rec); delete pub.ownerPhone; await _db.collection('offers').doc(rec.id).set(pub); if(rec.published) syncOffersToSheet(rec); const agrNote = $('of-agreement-note').value.trim(); if(!editId && agrNote){ const author = (_currentUser&&(_currentUser.name||_currentUser.username))||'موظف'; const noteId = 'N-agree-'+Date.now(); await _db.collection('offer_notes').doc(noteId).set({ id: noteId, offerId: rec.id, text:' اتفاق: '+agrNote, author, date:nowAr(), _ts:Date.now() }); } showToast('تم حفظ العرض '); } catch(e){ console.error(e); showToast(' خطأ في الحفظ'); }
 }
-async function deleteOffer(id){ if(!confirm('هل تريد حذف هذا العرض؟')) return; _offersCache=_offersCache.filter(o=>o.id!==id); renderOffers(); renderDeals(); try{ await _db.collection('offers').doc(id).delete(); }catch(e){ console.error(e); }
+async function deleteOffer(id){ if(!confirm('هل تريد حذف هذا العرض؟')) return; _offersCache=_offersCache.filter(o=>o.id!==id); renderOffers(); renderDeals(); try{ await _db.collection('offers').doc(id).delete(); await _db.collection('offer_docs').doc('owner-'+id).delete(); }catch(e){ console.error(e); }
 } // ══════════════════════════════════════════════
 // DEALS (internal workspace)
 // ══════════════════════════════════════════════

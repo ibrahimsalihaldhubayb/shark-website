@@ -3,35 +3,88 @@ rules_version = '2';
 // قواعد قاعدة بيانات شارك العقارية (Firestore)
 // الصقها في: Firebase Console ← Firestore Database ← Rules ← Publish
 //
-// ملاحظة: لوحة الإدارة تسجّل الدخول بنظامها الخاص (وليس Firebase Authentication)،
-// لذلك تصل طلباتها لقاعدة البيانات كزائر مجهول. هذه القواعد تُبقي الموقع ولوحة الإدارة
-// تعمل بدون تاريخ انتهاء، وتسمح فقط بالمجموعات التي يستخدمها الموقع وترفض أي شيء آخر.
-// الحماية الكاملة تحتاج ربط لوحة الإدارة بـ Firebase Authentication (خطوة لاحقة).
+// لا تنشرها قبل أن يدخل كل الموظفين مرة واحدة بعد تفعيل Email/Password،
+// أو يعيّن المدير كلمة جديدة لمن لم يدخل (صفحة إدارة الموظفين تعرض من بقي).
 
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // للعرض العام في الموقع (قراءة للجميع) + تعديل من لوحة الإدارة
-    match /offers/{id}        { allow read, write: if true; }
-    match /projects/{id}      { allow read, write: if true; }
-    match /project_media/{id} { allow read, write: if true; }
-    match /promos/{id}        { allow read, write: if true; }
-    match /config/{id}        { allow read, write: if true; }
+    // سجل الموظف الداخل. اسم الحساب يحدد السجل، والرقم uid داخل السجل يثبت أنه صاحبه.
+    function empPath() { return /databases/$(database)/documents/employees/$(request.auth.token.name); }
+    function me() { return get(empPath()).data; }
+    function staff() {
+      return request.auth != null && request.auth.token.get('name', '') != ''
+        && me().get('uid', '') == request.auth.uid
+        && me().get('status', 'active') != 'suspended';
+    }
+    // نفس صلاحيات الأدوار في admin-employees.js (ROLE_PERMS)
+    function rolePerms(role) {
+      return role == 'محاسب' ? ['dashboard','deals','tasks','performance','chat','finance','shark-docs']
+        : ['dashboard','workspace-offers','deals','tasks','chat','promos','promowa','clients','shark-docs'];
+    }
+    function can(p) {
+      return staff() && (request.auth.token.name == 'admin'
+        || ('perms' in me() ? p in me().perms : (me().get('role', '') == 'مدير' || p in rolePerms(me().get('role', '')))));
+    }
+    function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
+    function short(field, max) { return !(field in request.resource.data) || (request.resource.data[field] is string && request.resource.data[field].size() <= max); }
 
-    // العملاء: نماذج الموقع تضيف، ولوحة الإدارة تقرأ وتعدّل
-    match /clients/{id}       { allow read, write: if true; }
-    match /requests/{id}      { allow read, write: if true; }
+    // ── عام: يقرأه زوار الموقع، ويعدّله الموظف المخوّل ──
+    match /offers/{id}        { allow read: if true; allow write: if can('offers') || can('workspace-offers'); }
+    match /projects/{id}      { allow read: if true; allow write: if can('projects'); }
+    match /project_media/{id} { allow read: if true; allow write: if can('projects'); }
+    match /promos/{id}        { allow read: if true; allow write: if can('promos'); }
+    match /config/{id}        { allow get: if true; allow list: if staff(); allow write: if can('employees'); }
 
-    // بيانات لوحة الإدارة الداخلية
-    match /offer_notes/{id}     { allow read, write: if true; }
-    match /offer_docs/{id}      { allow read, write: if true; }
-    match /tasks/{id}           { allow read, write: if true; }
-    match /finance/{id}         { allow read, write: if true; }
-    match /deals/{id}           { allow read, write: if true; }
-    match /employees/{id}       { allow read, write: if true; }
-    match /employee_ledger/{id} { allow read, write: if true; }
-    match /messages/{id}        { allow read, write: if true; }
-    match /meetings/{id}        { allow read, write: if true; }
+    // عدّاد الزوار الحالي
+    match /presence/{id} {
+      allow create, update: if request.resource.data.keys().hasOnly(['_ts', 'page']) && request.resource.data._ts is number && short('page', 500);
+      allow delete: if true;
+      allow read: if staff();
+    }
+
+    // ── العملاء: نماذج الموقع تضيف فقط، والقراءة والتعديل للموظفين ──
+    match /clients/{id} {
+      allow create: if request.resource.data.id == id && request.resource.data.size() <= 40
+        && short('name', 200) && short('phone', 40) && short('note', 5000) && short('interest', 1000);
+      allow read: if can('clients') || can('requests');
+      // إعادة إرسال نفس السجل بعد انقطاع الإنترنت
+      allow update: if request.resource.data == resource.data || can('clients');
+      allow delete: if can('clients');
+    }
+    match /requests/{id} {
+      allow create: if request.resource.data.id == id && request.resource.data.size() <= 40
+        && short('clientName', 200) && short('phone', 40) && short('notes', 5000) && short('title', 1000);
+      allow read, update, delete: if staff();
+    }
+
+    // ── الموظفون ──
+    match /employees/{username} {
+      allow read: if staff();
+      allow create, delete: if can('employees');
+      allow update: if can('employees')
+        || (staff() && username == request.auth.token.name && changed().hasOnly(['whatsapp', 'waLinkedAt', '_ts']))
+        || (can('performance') && changed().hasOnly(['rating', '_ts']));
+    }
+    match /employee_ledger/{id} {
+      allow read: if can('employees') || (staff() && resource.data.username == request.auth.token.name);
+      allow write: if can('employees');
+    }
+
+    // ── المالية: القراءة والتعديل لمن له الصلاحية، وعمولة الصفقة تُسجَّل مع حفظ الصفقة ──
+    match /finance/{id} {
+      allow read, update, delete: if can('finance') || can('employees');
+      allow create: if can('finance') || can('employees') || can('deals');
+    }
+
+    // ── بيانات العمل الداخلية: لكل موظف نشط ──
+    match /deals/{id}       { allow read, write: if staff(); }
+    match /tasks/{id}       { allow read, write: if staff(); }
+    match /messages/{id}    { allow read, write: if staff(); }
+    match /meetings/{id}    { allow read, write: if staff(); }
+    match /offer_notes/{id} { allow read, write: if staff(); }
+    match /offer_docs/{id}  { allow read, write: if staff(); }
+    match /shark_docs/{id}  { allow read, write: if staff(); }
 
     // أي مجموعة غير مذكورة أعلاه: مرفوضة
     match /{document=**} { allow read, write: if false; }
