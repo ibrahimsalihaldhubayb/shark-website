@@ -6,10 +6,7 @@
    • SharkShare.pdf()   يولّد الملف فقط
    ══════════════════════════════════════════════ */
 (function(){
-  var LIBS={
-    jspdf:'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',
-    html2canvas:'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js'
-  };
+  var JSPDF='assets/vendor/jspdf-2.5.1.umd.min.js'; /* نسخة محلية: لا تعتمد على موقع خارجي */
   var FONT_CSS='https://fonts.googleapis.com/css2?family=Changa:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap';
   var FONT="'IBM Plex Sans Arabic',Tahoma,Arial,sans-serif";
   var SITE='https://sharekre.sa/', CONTACT_WA='https://wa.me/966555001821';
@@ -28,16 +25,16 @@
   function offerPrice(o){ return o.price?(num(o.price)?num(o.price)+' ر.س':String(o.price)):''; }
   function offerArea(o){ return o.area?(num(o.area)||o.area)+' م²':''; }
 
-  /* ── تحميل المكتبات عند الحاجة فقط ── */
-  var _loading={};
-  function lib(name){
-    if(window[name]) return Promise.resolve();
-    if(!_loading[name]) _loading[name]=new Promise(function(res,rej){
-      var s=document.createElement('script'); s.src=LIBS[name]; s.onload=res;
-      s.onerror=function(){ delete _loading[name]; s.remove(); rej(new Error('lib '+name)); };
+  /* ── مكتبة PDF تُحمَّل عند الحاجة فقط ── */
+  var _lib=null;
+  function lib(){
+    if(window.jspdf) return Promise.resolve();
+    if(!_lib) _lib=new Promise(function(res,rej){
+      var s=document.createElement('script'); s.src=pageBase()+JSPDF; s.onload=res;
+      s.onerror=function(){ _lib=null; s.remove(); rej(new Error('تحميل مكتبة PDF')); };
       document.head.appendChild(s);
     });
-    return _loading[name];
+    return _lib;
   }
   var _font=null;
   function fonts(){
@@ -49,85 +46,140 @@
     }),6000).catch(function(){});
   }
 
-  /* صورة جاهزة بمقاس مكانها. fit='cover' تقص الزائد، و'contain' تُظهر الصورة كاملة على أبيض */
-  function image(src,w,h,fit){
+  function image(src){
     if(!src) return Promise.resolve(null);
     return withTimeout(new Promise(function(res){
-      var img=new Image(); img.crossOrigin='anonymous';
-      img.onload=function(){
-        try{
-          var c=document.createElement('canvas'); c.width=w*2; c.height=h*2;
-          var x=c.getContext('2d'), iw=img.naturalWidth, ih=img.naturalHeight;
-          var k=Math[fit==='contain'?'min':'max'](c.width/iw,c.height/ih);
-          x.fillStyle='#fff'; x.fillRect(0,0,c.width,c.height); x.imageSmoothingQuality='high';
-          x.drawImage(img,(c.width-iw*k)/2,(c.height-ih*k)/2,iw*k,ih*k);
-          res(c.toDataURL('image/jpeg',0.92));
-        }catch(e){ res(null); }
-      };
-      img.onerror=function(){ res(null); };
+      var img=new Image(); if(!/^data:/.test(src)) img.crossOrigin='anonymous';
+      img.onload=function(){ res(img.naturalWidth?img:null); }; img.onerror=function(){ res(null); };
       img.src=src;
-    }),12000).catch(function(){ return null; });
+    }),20000).catch(function(){ return null; });
   }
 
   /* ══════════ تصميم ملف العرض ══════════
-     القياسات مأخوذة من ملف التصميم. كل النصوص تمر على esc.
-     data-link: يصير رابطاً داخل الـ PDF. data-fit: يصغّر الخط حتى يتسع للنص.
-     لا تستخدم letter-spacing مع العربي: يفكّك الحروف داخل الملف. */
-  var NAVY='#082336';
-  function box(x,y,w,h,css,html,attr){ return '<div '+(attr||'')+' style="position:absolute;left:'+x+'px;top:'+y+'px;width:'+w+'px;height:'+h+'px;'+css+'">'+(html||'')+'</div>'; }
-  function line(x,y,w,size,css,text){ return box(x,y,w,Math.round(size*1.8),'font-size:'+size+'px;line-height:'+Math.round(size*1.8)+'px;white-space:nowrap;'+css,text,'data-fit'); }
-  function tab(y,label,no){
-    return box(577,y,201,43,'background:'+NAVY+';border-bottom-left-radius:30px')
-      +(no?line(665,y-2,98,23,'color:#fff',label)+line(590,y-2,60,25,'color:#fff;text-align:center;direction:ltr',esc(no)):line(600,y-2,163,23,'color:#fff',label));
+     القياسات مأخوذة من ملف التصميم. الرسم مباشر على canvas بدون نسخ الصفحة،
+     حتى يعمل بسرعة على كل الجوالات. كل دالة في الأسفل ترسم جزءاً من التصميم. */
+  var NAVY='#082336', GREY='#5d6068', BEIGE='#e4e1da';
+  function painter(){
+    var c=document.createElement('canvas'); c.width=PAGE_W*2; c.height=PAGE_H*2;
+    var x=c.getContext('2d'); if(!x) throw new Error('ذاكرة الجهاز');
+    x.scale(2,2); x.imageSmoothingQuality='high';
+    var P={canvas:c, links:[]};
+    P.clear=function(){ P.links=[]; x.fillStyle='#fff'; x.fillRect(0,0,PAGE_W,PAGE_H); };
+    /* r: استدارة كل الزوايا، bl: الزاوية السفلية اليسرى فقط */
+    function path(l,t,w,h,r,bl){
+      r=r||0; bl=bl||r; x.beginPath(); x.moveTo(l+r,t); x.arcTo(l+w,t,l+w,t+h,r); x.arcTo(l+w,t+h,l,t+h,r); x.arcTo(l,t+h,l,t,bl); x.arcTo(l,t,l+w,t,r); x.closePath();
+    }
+    P.box=function(l,t,w,h,color,r,bl){ path(l,t,w,h,r,bl); x.fillStyle=color; x.fill(); };
+    P.image=function(img,l,t,w,h,bl,contain,alpha){
+      var k=Math[contain?'min':'max'](w/img.naturalWidth,h/img.naturalHeight), iw=img.naturalWidth*k, ih=img.naturalHeight*k;
+      x.save(); path(l,t,w,h,0,bl); x.clip(); x.globalAlpha=alpha||1;
+      x.drawImage(img,l+(w-iw)/2,t+(h-ih)/2,iw,ih); x.restore();
+    };
+    P.font=function(size,weight){ x.font=weight+' '+size+'px Changa, "IBM Plex Sans Arabic", Tahoma, Arial, sans-serif'; x.direction='rtl'; x.textBaseline='alphabetic'; };
+    P.width=function(t){ return x.measureText(t).width; };
+    /* سطر داخل مساحة عرضها w: يصغر الخط حتى يتسع. يرجع عرض النص */
+    P.text=function(t,l,top,w,size,o){
+      o=o||{}; var weight=o.weight||400, h=size*1.8, f=size; P.font(f,weight);
+      while(P.width(t)>w&&f>9){ f-=0.5; P.font(f,weight); }
+      var tw=P.width(t), at=o.center?l+w/2+tw/2:l+w;
+      if(o.back){ x.fillStyle=o.back; x.fillRect(at-tw-10,top,tw+10,h); }
+      x.textAlign='right'; if(o.ltr) x.direction='ltr'; x.fillStyle=o.color||NAVY; x.fillText(t,at,top+h/2+f*0.342); return tw;
+    };
+    P.wrap=function(t,w,size){
+      P.font(size,400); var out=[];
+      t.split('\n').forEach(function(par){
+        var cur='';
+        par.trim().split(/\s+/).forEach(function(word){ var next=cur?cur+' '+word:word; if(cur&&P.width(next)>w){ out.push(cur); cur=word; } else cur=next; });
+        out.push(cur);
+      });
+      return out;
+    };
+    P.link=function(l,t,w,h,url){ P.links.push([l,t,w,h,url]); };
+    return P;
   }
-  function cards(y,list){
-    return list.slice(0,3).map(function(c,i){
-      var x=[549,298,46][i];
-      return box(x,y,226,111,'background:#e4e1da;border-radius:8px')+line(x+8,y-2,210,20,'color:#5d6068',c[0])+line(x+8,y+42,210,c[2]||24,'color:'+NAVY+';font-weight:500',c[1]);
-    }).join('');
-  }
-  function areaHtml(v){
-    var p=(num(v)||String(v)).split('.');
-    return '<span style="font-size:27px;font-weight:600">'+esc(p[0])+'</span>'+(p[1]?'<span style="font-size:18px;font-weight:400">.'+esc(p[1])+'</span>':'')+' م²';
-  }
-  function plotSection(y,p,type){ return tab(y,'قطعة رقم',p.no)+cards(y+54,[p.facade&&['واجهة العقار',esc(p.facade),18],p.area&&['المساحة',areaHtml(p.area)],['نوع العقار',type]].filter(Boolean)); }
-  function sheet(d,html){
-    return '<div class="sks-page" style="position:relative;width:'+PAGE_W+'px;height:'+PAGE_H+'px;overflow:hidden;background:#fff;direction:rtl;text-align:right;font-family:Changa,'+FONT+';font-weight:400;color:'+NAVY+'">'
-      +'<img src="'+d.frame+'" style="position:absolute;left:0;top:0;width:'+PAGE_W+'px;height:'+PAGE_H+'px">'
-      +line(60,134,677,27,'font-weight:500','<span style="background:#fff;padding-left:10px">'+esc(d.title)+'</span>')
-      +html
-      +box(36,1064,250,76,'','','data-link="'+SITE+'"')+box(600,1086,180,36,'','','data-link="'+esc(d.mapsUrl)+'"')
-    +'</div>';
-  }
-  function photo(x,y,w,h,src,css){ return src?box(x,y,w,h,'overflow:hidden;'+(css||''),'<img src="'+src+'" style="display:block;width:'+w+'px;height:'+h+'px">'):''; }
 
-  function pages(d){
-    var type=esc(d.type), first=d.plots[0], second=d.plots[1], out=[];
-    var html=d.cover?photo(44,192,734,473,d.cover,'border-bottom-left-radius:94px')
-      :box(44,192,734,473,'background:#e4e1da;border-bottom-left-radius:94px','<img src="assets/Logos/shark-mark-black.png" style="position:absolute;left:302px;top:162px;width:130px;height:148px;opacity:.35">');
-    if(d.plan) html+=line(67,321,276,20,'height:37px;line-height:35px;background:#052c40;color:#fff;text-align:center','روكي المخطط')+photo(66,361,277,237,d.plan,'background:#fff;border-bottom-left-radius:56px');
+  function drawTab(P,y,label,no){
+    P.box(577,y,201,43,NAVY,0,30);
+    if(no){ P.text(label,665,y-2,98,23,{color:'#fff'}); P.text(no,590,y-2,60,25,{color:'#fff',center:true}); }
+    else P.text(label,600,y-2,163,23,{color:'#fff'});
+  }
+  function drawArea(P,v,l,top,w){
+    var p=(num(v)||String(v)).split('.'), at=l+w;
+    if(p[1]) at-=P.text('.'+p[1],l,top+11,at-l,18,{ltr:true});
+    at-=P.text(p[0],l,top,at-l,27,{weight:600});
+    P.text('م²',l,top+4,at-l-7,24,{weight:500});
+  }
+  /* list: [العنوان، القيمة، حجم الخط] */
+  function drawCards(P,y,list){
+    list.filter(Boolean).slice(0,3).forEach(function(c,i){
+      var l=[549,298,46][i];
+      P.box(l,y,226,111,BEIGE,8); P.text(c[0],l+8,y-2,210,20,{color:GREY});
+      if(c[2]==='area') drawArea(P,c[1],l+8,y+42,210); else P.text(c[1],l+8,y+42,210,c[2]||24,{weight:500});
+    });
+  }
+  function drawPlot(P,y,p,type){
+    drawTab(P,y,'قطعة رقم',p.no);
+    drawCards(P,y+54,[p.facade&&['واجهة العقار',p.facade,18],p.area&&['المساحة',p.area,'area'],['نوع العقار',type]]);
+  }
+
+  /* يرسم صفحات العرض بالترتيب، ويستدعي done بعد اكتمال كل صفحة */
+  async function drawPages(P,d,done){
+    function sheet(){
+      P.clear(); P.image(d.frame,0,0,PAGE_W,PAGE_H);
+      P.text(d.title,60,134,677,27,{weight:500,back:'#fff'});
+      P.link(36,1064,250,76,SITE); P.link(600,1086,180,36,d.mapsUrl);
+    }
+    var first=d.plots[0], second=d.plots[1];
+    sheet();
+    if(d.cover) P.image(d.cover,44,192,734,473,94);
+    else{ P.box(44,192,734,473,BEIGE,0,94); if(d.mark) P.image(d.mark,346,354,130,148,0,true,0.35); }
+    if(d.plan){ P.box(67,321,276,37,'#052c40'); P.text('روكي المخطط',67,320,276,20,{color:'#fff',center:true}); P.box(66,361,277,237,'#fff',0,56); P.image(d.plan,66,361,277,237,56,true); }
     if(second){
       /* قطعتان: كما في التصميم، والسعر ورقم الإعلان بجانب العنوان الأول */
-      html+=line(46,678,515,17,'',[d.price&&'السعر: '+esc(d.price), d.rega&&'رقم الإعلان: '+esc(d.rega)].filter(Boolean).join('&nbsp;&nbsp;&nbsp;&nbsp;'))
-        +plotSection(678,first,type)+plotSection(869,second,type);
+      var extra=[d.price&&'السعر: '+d.price,d.rega&&'رقم الإعلان: '+d.rega].filter(Boolean).join('      ');
+      if(extra) P.text(extra,46,678,515,17);
+      drawPlot(P,678,first,d.type); drawPlot(P,869,second,d.type);
     }else{
-      var facade=(first&&first.facade)||d.facade, area=(first&&first.area)||d.area, loc=d.loc&&['الموقع',esc(d.loc),18];
-      html+=tab(678,first?'قطعة رقم':'تفاصيل العقار',first&&first.no)
-        +cards(732,[facade?['واجهة العقار',esc(facade),18]:loc, area&&['المساحة',areaHtml(area)], ['نوع العقار',type]].filter(Boolean))
-        +tab(869,'تفاصيل العرض')
-        +cards(923,[['السعر',esc(d.price||'عند التواصل')], d.rega&&['رقم الإعلان',esc(d.rega)], facade&&loc].filter(Boolean));
+      var facade=(first&&first.facade)||d.facade, area=(first&&first.area)||d.area, loc=d.loc&&['الموقع',d.loc,18];
+      drawTab(P,678,first?'قطعة رقم':'تفاصيل العقار',first&&first.no);
+      drawCards(P,732,[facade?['واجهة العقار',facade,18]:loc,area&&['المساحة',area,'area'],['نوع العقار',d.type]]);
+      drawTab(P,869,'تفاصيل العرض');
+      drawCards(P,923,[['السعر',d.price||'عند التواصل'],d.rega&&['رقم الإعلان',d.rega],facade&&loc]);
     }
-    out.push(sheet(d,html));
-    for(var i=2;i<d.plots.length;i+=4) out.push(sheet(d,d.plots.slice(i,i+4).map(function(p,j){ return plotSection(192+j*191,p,type); }).join('')));
+    await done();
+    for(var i=2;i<d.plots.length;i+=4){
+      sheet(); d.plots.slice(i,i+4).forEach(function(p,j){ drawPlot(P,192+j*191,p,d.type); }); await done();
+    }
 
-    var text='', y=192, lines=d.desc.split('\n').length+d.desc.length/95;
-    if(d.features.length) text+='<div style="font-size:19px;font-weight:500">المميزات</div><div style="display:flex;flex-wrap:wrap;margin:4px 0 14px">'+d.features.map(function(f){ return '<div style="position:relative;width:50%;box-sizing:border-box;padding:0 16px 0 10px;font-size:16px;line-height:30px"><span style="position:absolute;right:0;top:12px;width:7px;height:7px;background:'+NAVY+'"></span>'+esc(f)+'</div>'; }).join('')+'</div>';
-    if(d.desc) text+='<div style="font-size:19px;font-weight:500">الوصف</div><div style="font-size:16px;line-height:28px;white-space:pre-line">'+esc(d.desc)+'</div>';
-    var textH=(d.features.length?52+Math.ceil(d.features.length/2)*32:0)+(d.desc?34+Math.ceil(lines)*28:0), rows=Math.ceil(d.gallery.length/2);
-    if(text&&rows&&textH+rows*250>850){ out.push(sheet(d,box(46,y,730,850,'overflow:hidden',text))); text=''; textH=0; }
-    if(text||rows) out.push(sheet(d,(text?box(46,y,730,rows?textH:850,'overflow:hidden',text):'')
-      +d.gallery.map(function(g,n){ return photo(n%2?46:417,y+(textH?textH+20:0)+Math.floor(n/2)*246,359,232,g,'border-bottom-left-radius:30px'); }).join('')));
-    return out;
+    /* المميزات والوصف والصور الإضافية: تنتقل لصفحة جديدة إذا امتلأت الصفحة */
+    var BOTTOM=1040, y=0;
+    async function room(h){ if(y&&y+h<=BOTTOM) return; if(y) await done(); sheet(); y=192; }
+    if(d.features.length){
+      await room(70); P.text('المميزات',46,y,730,19,{weight:500}); y+=38;
+      for(i=0;i<d.features.length;i+=2){
+        await room(30);
+        d.features.slice(i,i+2).forEach(function(f,n){ var l=n?46:411; P.box(l+358,y+12,7,7,NAVY); P.text(f,l+10,y,338,16); });
+        y+=30;
+      }
+      y+=14;
+    }
+    if(d.desc){
+      var lines=P.wrap(d.desc,730,16);
+      await room(70); P.text('الوصف',46,y,730,19,{weight:500}); y+=36;
+      for(i=0;i<lines.length;i++){ await room(28); if(lines[i]) P.text(lines[i],46,y,732,16); y+=28; }
+      y+=20;
+    }
+    for(i=0;i<d.gallery.length;i+=2){
+      await room(232);
+      d.gallery.slice(i,i+2).forEach(function(g,n){ P.image(g,n?46:417,y,359,232,30); });
+      y+=246;
+    }
+    if(y) await done();
+
+    P.clear(); P.image(d.contact,0,0,PAGE_W,PAGE_H);
+    if(WAFI_LICENSE) P.text('رقم رخصة وافي: '+WAFI_LICENSE,180,376,468,19,{weight:500,center:true,back:'#fff'});
+    P.link(179,879,470,124,CONTACT_WA); P.link(179,1036,470,102,CONTACT_WA);
+    await done();
   }
 
   /* سطر لكل قطعة: رقم القطعة / المساحة / الواجهة */
@@ -146,49 +198,31 @@
   }
 
   async function pdf(offer){
-    await Promise.all([lib('jspdf'),lib('html2canvas'),fonts()]);
+    await Promise.all([lib(),fonts()]);
     var o=await complete(offer), base=pageBase()+'assets/';
     var gallery=(Array.isArray(o.gallery)?o.gallery:String(o.gallery||'').split('\n')).filter(Boolean).slice(0,6);
-    var pics=await Promise.all([image(base+'offer-frame.jpg',PAGE_W,PAGE_H),image(base+'offer-contact.jpg',PAGE_W,PAGE_H),image(o.coverImg||o.img||gallery.shift(),734,473),image(o.planImg,277,237,'contain')]
-      .concat(gallery.map(function(g){ return image(g,359,232); })));
-    if(!pics[0]||!pics[1]) throw new Error('design assets');
-    var lat=o.lat||o.latitude, lng=o.lng||o.lon||o.longitude, loc=offerLoc(o);
-    var html=pages({
-      frame:pics[0], cover:pics[2], plan:pics[3], gallery:pics.slice(4).filter(Boolean),
-      title:offerTitle(o), type:TYPES[o.type]||o.type||'عقار', loc:loc, price:offerPrice(o), area:o.area, facade:o.facade||'', plots:parsePlots(o.plots),
-      rega:String(o.regaNo||o.rega||''), desc:clip(String(o.desc||o.description||'').trim()), features:Array.isArray(o.features)?o.features.filter(Boolean).slice(0,12):[],
-      mapsUrl:lat&&lng?'https://www.google.com/maps?q='+lat+','+lng:(loc?'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(loc):offerUrl(o))
-    });
-    html.push('<div class="sks-page" style="position:relative;width:'+PAGE_W+'px;height:'+PAGE_H+'px;overflow:hidden;direction:rtl;font-family:Changa,'+FONT+'"><img src="'+pics[1]+'" style="display:block;width:'+PAGE_W+'px;height:'+PAGE_H+'px">'
-      +(WAFI_LICENSE?line(180,376,468,19,'text-align:center;font-weight:500;color:'+NAVY,'<span style="background:#fff;padding:0 10px">رقم رخصة وافي: '+esc(WAFI_LICENSE)+'</span>'):'')
-      +box(179,879,470,124,'','','data-link="'+CONTACT_WA+'"')+box(179,1036,470,102,'','','data-link="'+CONTACT_WA+'"')+'</div>');
-
-    var wrap=document.createElement('div');
-    /* خارج الشاشة يعلّق الرسم على الجوال، لذلك يُرسم أعلى الصفحة بشفافية */
-    wrap.style.cssText='position:fixed;top:0;left:0;width:'+PAGE_W+'px;height:'+PAGE_H+'px;overflow:hidden;opacity:0.001;pointer-events:none;z-index:2147483647';
-    document.body.appendChild(wrap);
+    var pics=await Promise.all([image(base+'offer-frame.jpg'),image(base+'offer-contact.jpg'),image(o.coverImg||o.img||gallery.shift()),image(o.planImg),image(base+'Logos/shark-mark-black.png')].concat(gallery.map(image)));
+    if(!pics[0]||!pics[1]) throw new Error('تحميل صور التصميم');
+    var lat=o.lat||o.latitude, lng=o.lng||o.lon||o.longitude, loc=offerLoc(o), title=String(offerTitle(o));
+    var P=painter(), k=210/PAGE_W, preview='', doc=new jspdf.jsPDF({orientation:'portrait',unit:'mm',format:'a4'});
     try{
-      var doc=new jspdf.jsPDF({orientation:'portrait',unit:'mm',format:'a4'}), k=210/PAGE_W, preview='';
-      for(var i=0;i<html.length;i++){
-        wrap.innerHTML=html[i];
-        var page=wrap.firstChild, at=page.getBoundingClientRect();
-        await Promise.all([].map.call(wrap.querySelectorAll('img'),function(m){ return m.decode?m.decode().catch(function(){}):null; }));
-        wrap.querySelectorAll('[data-fit]').forEach(function(el){ var f=parseFloat(el.style.fontSize); while(el.scrollWidth>el.clientWidth&&f>9) el.style.fontSize=(f-=0.5)+'px'; });
-        var canvas=await withTimeout(html2canvas(page,{scale:2,backgroundColor:'#ffffff',logging:false,width:PAGE_W,height:PAGE_H,windowWidth:1200}),30000);
-        var img=canvas.toDataURL('image/jpeg',0.9);
-        if(i) doc.addPage(); else preview=img;
+      await drawPages(P,{
+        frame:pics[0], contact:pics[1], cover:pics[2], plan:pics[3], mark:pics[4], gallery:pics.slice(5).filter(Boolean),
+        title:title, type:String(TYPES[o.type]||o.type||'عقار'), loc:loc, price:offerPrice(o), area:o.area, facade:String(o.facade||''), plots:parsePlots(o.plots),
+        rega:String(o.regaNo||o.rega||''), desc:String(o.desc||o.description||'').trim(), features:Array.isArray(o.features)?o.features.filter(Boolean).map(String):[],
+        mapsUrl:lat&&lng?'https://www.google.com/maps?q='+lat+','+lng:(loc?'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(loc):offerUrl(o))
+      },async function(){
+        var img=P.canvas.toDataURL('image/jpeg',0.9);
+        if(img.length<5000) throw new Error('ذاكرة الجهاز');
+        if(preview) doc.addPage(); else preview=img;
         doc.addImage(img,'JPEG',0,0,210,297,undefined,'FAST');
-        wrap.querySelectorAll('[data-link]').forEach(function(el){
-          var r=el.getBoundingClientRect();
-          doc.link((r.left-at.left)*k,(r.top-at.top)*k,r.width*k,r.height*k,{url:el.getAttribute('data-link')});
-        });
-      }
-      var name='عرض-'+(offerTitle(o).replace(/[^\u0621-\u064A\u0660-\u0669a-zA-Z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,40)||'شارك')+'.pdf';
-      return {file:new File([doc.output('blob')],name,{type:'application/pdf'}),preview:preview,title:offerTitle(o)};
-    }finally{ wrap.remove(); }
+        P.links.forEach(function(l){ doc.link(l[0]*k,l[1]*k,l[2]*k,l[3]*k,{url:l[4]}); });
+        await new Promise(function(r){ setTimeout(r,0); }); /* يترك الصفحة تستجيب بين الصفحات */
+      });
+    }finally{ P.canvas.width=P.canvas.height=0; }
+    var name='عرض-'+(title.replace(/[^\u0621-\u064A\u0660-\u0669a-zA-Z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,40)||'شارك')+'.pdf';
+    return {file:new File([doc.output('blob')],name,{type:'application/pdf'}),preview:preview,title:title};
   }
-  /* الوصف الطويل يُختصر حتى لا يُقص وسط الصفحة */
-  function clip(t){ var c=t.split('\n').slice(0,16).join('\n').slice(0,1100); return c.length<t.length?c.trim()+'…':c; }
 
   function download(file){
     var a=document.createElement('a'), u=URL.createObjectURL(file);
@@ -321,7 +355,7 @@
           :'بعد التحميل أرفق الملف داخل محادثة العميل في واتساب.';
       }catch(e){
         if(my!==job) return; console.error('[SharkShare]',e);
-        pv.textContent='تعذّر تجهيز الملف. تأكد من الإنترنت ثم أعد المحاولة.'; btn.disabled=false; btn.textContent='إعادة المحاولة';
+        pv.textContent='تعذّر تجهيز الملف. تأكد من الإنترنت ثم أعد المحاولة. (السبب: '+e.message+')'; btn.disabled=false; btn.textContent='إعادة المحاولة';
       }
     }
 

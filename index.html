@@ -73,7 +73,7 @@
 <script src="bundle.js?v=6"></script>
 <script src="clients.js"></script>
 <script src="projects.js?v=2"></script>
-<script src="offer-share.js?v=1"></script>
+<script src="offer-share.js?v=2"></script>
 <style>
 body { margin:0; background:var(--surface-100); }
 #app { min-height:100vh; }
@@ -403,7 +403,7 @@ body { margin:0; background:var(--surface-100); }
     var pdfBtn = document.getElementById('sk-share-pdf-btn');
     pdfBtn.textContent = 'جاري التوليد...'; pdfBtn.disabled = true;
     try { await SharkShare.shareFile(await SharkShare.pdf(rawOffer)); }
-    catch(err) { console.error('[PDF]', err); alert('تعذّر توليد الـ PDF، حاول مرة أخرى.'); }
+    catch(err) { console.error('[PDF]', err); alert('تعذّر توليد الـ PDF، حاول مرة أخرى.\nالسبب: ' + err.message); }
     pdfBtn.textContent = '📄 تصدير PDF'; pdfBtn.disabled = false;
   }
 
