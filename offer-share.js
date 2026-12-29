@@ -212,12 +212,14 @@
     if(!SharkClients.isValidPhone(p)) return '';
     return p.replace(/\D/g,'').replace(/^00/,'').replace(/^0/,'966');
   }
-  function message(client,o,agentPhone){
+  /* opts.signature: توقيع الموظف المرسل، opts.linkParams: يضاف لرابط العرض لتعود ردود العميل للموظف */
+  function message(client,o,agentPhone,opts){
+    opts=opts||{};
     var name=client&&client.name&&client.name!=='بدون اسم'?' '+client.name:'';
-    var agent=agentPhone?waPhone(agentPhone):'';
+    var agent=agentPhone&&!opts.signature?waPhone(agentPhone):'';
     return ['السلام عليكم'+name+'،\n','نشارك معك هذا العرض من شارك العقارية:',offerTitle(o),
       offerLoc(o)&&'الموقع: '+offerLoc(o), offerPrice(o)&&'السعر: '+offerPrice(o), offerArea(o)&&'المساحة: '+offerArea(o),
-      '\nتفاصيل العرض: '+offerUrl(o), agent&&'للتواصل المباشر: https://wa.me/'+agent]
+      '\nتفاصيل العرض: '+offerUrl(o)+(opts.linkParams||''), agent&&'للتواصل المباشر: https://wa.me/'+agent, opts.signature&&'\n'+opts.signature]
       .filter(Boolean).join('\n');
   }
 
@@ -295,7 +297,7 @@
       body.querySelector('.sks-link').onclick=pick;
       body.querySelector('.sks-wa').onclick=function(){
         var p=target(); if(p===null) return;
-        window.open('https://wa.me/'+p+'?text='+encodeURIComponent(message(client,chosen,opts.agentPhone)),'_blank');
+        window.open('https://wa.me/'+p+'?text='+encodeURIComponent(message(client,chosen,opts.agentPhone,opts)),'_blank');
       };
       body.querySelector('.sks-pdf').onclick=function(){
         if(!result){ make(); return; }

@@ -227,6 +227,16 @@ body{font-family:'Segoe UI',Tahoma,Arial,sans-serif;background:var(--dark);color
   /* ── get offer id from URL ── */
   var params = new URLSearchParams(location.search);
   var offerId = params.get('id');
+  /* رابط أرسله موظف: التواصل يذهب لواتساب الموظف ويُنسب العميل له */
+  var EMP_NAME = '';
+  (function(){
+    var wa = (params.get('wa')||'').replace(/\D/g,''), emp = (params.get('emp')||'').slice(0,60);
+    try{
+      if(/^\d{9,15}$/.test(wa)) sessionStorage.setItem('shark_ref', JSON.stringify({wa:wa, emp:emp}));
+      var ref = JSON.parse(sessionStorage.getItem('shark_ref')||'null');
+      if(ref && ref.wa){ PHONE = ref.wa; EMP_NAME = ref.emp||''; }
+    }catch(e){ if(/^\d{9,15}$/.test(wa)){ PHONE = wa; EMP_NAME = emp; } }
+  })();
   if(params.get('from')==='map'){ var b=document.getElementById('back-map-btn'); if(b) b.style.display='flex'; }
 
   function fmtPrice(n){
@@ -333,7 +343,7 @@ body{font-family:'Segoe UI',Tahoma,Arial,sans-serif;background:var(--dark);color
       type:'تسجيل اهتمام', interest:document.getElementById('f-intent').value,
       note:(document.getElementById('f-note').value.trim()||'')+(offer?' | العرض: '+offerTitle:''),
       offerId:offer?offer.id:(offerId||''), offerTitle:offerTitle, offerName:offerTitle,
-      source:'landing'
+      source:'landing', employee:EMP_NAME
     };
     SharkClients.save(rec);
     document.getElementById('cta-form-wrap').style.display='none';

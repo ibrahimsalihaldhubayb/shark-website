@@ -101,6 +101,13 @@ body { margin:0; background:var(--surface-100); }
 <script>
 (function(){
   var PHONE = '966539997060';
+  /* رابط أرسله موظف (wa=رقمه): أزرار واتساب في الموقع تذهب لرقم الموظف */
+  try{
+    var _refWa = (new URLSearchParams(location.search).get('wa')||'').replace(/\D/g,'');
+    if(/^\d{9,15}$/.test(_refWa)) sessionStorage.setItem('shark_ref', JSON.stringify({wa:_refWa, emp:(new URLSearchParams(location.search).get('emp')||'').slice(0,60)}));
+    var _ref = JSON.parse(sessionStorage.getItem('shark_ref')||'null');
+    if(_ref && _ref.wa) PHONE = _ref.wa;
+  }catch(e){}
   var WA = 'https://wa.me/' + PHONE;
   var FB_CFG = {
     apiKey:"AIzaSyCJ59kjkb7mZ7pcsLImkT4L2-fdHFDTVko",
