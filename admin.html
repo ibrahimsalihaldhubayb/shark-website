@@ -771,7 +771,7 @@ tr:hover td{background:#fafafa}
       </div>
       <button class="sh-btn sh-btn-primary" style="width:100%;justify-content:center;padding:12px" onclick="doLogin()">دخول</button>
       <div class="login-err" id="login-err" style="margin-top:12px;font-size:13px;color:var(--danger);text-align:center;min-height:20px"></div>
-      <button onclick="resetPass()" style="display:block;width:100%;margin-top:8px;background:none;border:none;color:var(--muted);font-size:12px;cursor:pointer;font-family:inherit;text-align:center">نسيت كلمة المرور؟ إعادة تعيين</button>
+      <div style="margin-top:8px;color:var(--muted);font-size:12px;text-align:center">نسيت كلمة المرور؟ راجع المدير لتعيين كلمة جديدة</div>
     </div>
   </div>
 </div> <!-- ══ DASHBOARD ══ -->
@@ -1003,25 +1003,6 @@ function esc(s){ return (s||'').replace(/'/g,"\\'"); } // ═══════�
 // ══════════════════════════════════════════════
 // Employees, login, permissions and profile live in admin-employees.js
 function doLogout(){ sessionStorage.removeItem(SESSION_KEY); sessionStorage.removeItem('shark_user'); location.reload(); }
-async function resetPass(){
-  localStorage.removeItem(PASS_KEY);
-  localStorage.removeItem('shark_employees');
-  $('login-err').style.color='#10b981';
-  $('login-err').textContent='جاري إعادة التعيين...';
-  try{
-    if(!_db) initFirebase();
-    const snap = await _db.collection('employees').get();
-    const batch = _db.batch();
-    snap.docs.forEach(doc=>{
-      batch.update(doc.ref, {passHash: firebase.firestore.FieldValue.delete(), password: DEFAULT_PASS, status:'active'});
-    });
-    if(snap.docs.length) await batch.commit();
-    $('login-err').textContent = 'تم الإعادة ✓ — ادخل بكلمة المرور: ' + DEFAULT_PASS;
-  }catch(e){
-    console.warn('resetPass remote', e);
-    $('login-err').textContent = 'تم الإعادة المحلية — ادخل بكلمة المرور: ' + DEFAULT_PASS;
-  }
-}
 // ══════════════════════════════════════════════
 // INIT
 // ══════════════════════════════════════════════
