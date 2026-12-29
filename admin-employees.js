@@ -163,12 +163,19 @@ async function syncEmployees(manual){
 // ── login / session ──
 async function doLogin(){
   const u = ($('user-input').value||'').trim(); const p = $('pass-input').value;
-  const btn = document.querySelector('.btn-login'); const label = btn.textContent;
-  btn.disabled = true; btn.textContent = 'جاري التحقق...'; $('login-err').textContent = '';
-  try{ const remote = await fetchEmployeesRemote(); if(remote.length) ss(EMP_KEY, sortEmps(remote)); }catch(e){ console.warn('login: using local employees', e); }
+  if(!u || !p){ $('login-err').textContent='أدخل اسم المستخدم وكلمة المرور'; return; }
+  const btn = document.querySelector('#login .sh-btn-primary') || document.querySelector('#login button'); const label = btn ? btn.textContent : '';
+  if(btn){ btn.disabled = true; btn.textContent = 'جاري التحقق...'; } $('login-err').textContent = '';
+  let fetchErr = null;
+  try{ const remote = await fetchEmployeesRemote(); if(remote.length) ss(EMP_KEY, sortEmps(remote)); }catch(e){ fetchErr = e; console.warn('login: using local employees', e); }
   const emp = findEmployee(u);
-  const ok = !!emp && await checkPassword(emp, p);
-  btn.disabled = false; btn.textContent = label;
+  if(!emp){
+    if(btn){ btn.disabled = false; btn.textContent = label; }
+    $('login-err').textContent = fetchErr ? 'تعذّر الاتصال بالخادم — تحقق من الإنترنت' : 'اسم المستخدم أو كلمة المرور غير صحيحة';
+    $('pass-input').value=''; return;
+  }
+  const ok = await checkPassword(emp, p);
+  if(btn){ btn.disabled = false; btn.textContent = label; }
   if(!ok){ $('login-err').style.color=''; $('login-err').textContent='اسم المستخدم أو كلمة المرور غير صحيحة'; $('pass-input').value=''; return; }
   if(emp.status==='suspended'){ $('login-err').style.color=''; $('login-err').textContent='هذا الحساب موقوف — راجع الإدارة'; return; }
   if(!emp.passHash && emp.password){ await setPassword(emp, p); pushEmployee(emp).catch(e=>console.warn('pass migrate', e)); }
@@ -254,7 +261,9 @@ function openEmployeeEditor(username){
   const e = username ? findEmployee(username) : null;
   $('emp-edit-id').value = e ? e.username : '';
   $('emp-modal-title').textContent = e ? 'تعديل بيانات الموظف' : 'إضافة موظف جديد';
-  $('emp-username').value = e ? e.username : ''; $('emp-username').disabled = !!e;
+  const isAdmin = !!(e && e.username==='admin');
+  const isMe = !!(e && _currentUser && e.username===_currentUser.username);
+  $('emp-username').value = e ? e.username : ''; $('emp-username').disabled = isAdmin;
   $('emp-pass').value = ''; $('emp-pass').placeholder = e ? 'اتركها فارغة لعدم التغيير' : '••••••••';
   $('emp-pass-label').textContent = e ? 'كلمة مرور جديدة' : 'كلمة المرور *';
   $('emp-role').innerHTML = EMP_ROLES.map(r=>`<option value="${r}">${r}</option>`).join('');
@@ -263,7 +272,6 @@ function openEmployeeEditor(username){
   f('emp-hire', e&&e.hireDate); f('emp-idno', e&&e.idNumber); f('emp-iban', e&&e.iban); f('emp-salary', e&&e.salary);
   f('emp-commrate', e&&e.commissionRate); f('emp-notes', e&&e.notes);
   $('emp-role').value = (e&&e.role) || 'موظف'; $('emp-status').value = (e&&e.status) || 'active';
-  const isAdmin = e && e.username==='admin'; const isMe = e && _currentUser && e.username===_currentUser.username;
   $('emp-status').disabled = isAdmin || isMe;
   const custom = !!(e && Array.isArray(e.perms)) && !isAdmin;
   $('emp-custom-perms').checked = custom; $('emp-custom-perms').disabled = isAdmin;
@@ -273,13 +281,17 @@ function openEmployeeEditor(username){
 
 async function saveEmployee(){
   const editId = $('emp-edit-id').value;
-  const username = editId || $('emp-username').value.trim();
+  const newUsername = $('emp-username').value.trim();
+  const username = newUsername || editId;
+  const usernameChanged = !!(editId && newUsername && newUsername !== editId);
   const name = $('emp-name').value.trim(); const pass = $('emp-pass').value;
   if(!username || !name || (!editId && !pass)){ alert('الرجاء ملء الحقول المطلوبة'); return; }
   if(!/^[A-Za-z0-9._-]+$/.test(username)){ alert('اسم المستخدم: أحرف إنجليزية وأرقام فقط'); return; }
   if(pass && pass.length<6){ alert('كلمة المرور يجب أن تكون 6 أحرف على الأقل'); return; }
   if(!editId && findEmployee(username)){ alert('اسم المستخدم موجود مسبقاً'); return; }
-  const e = editId ? {...findEmployee(editId)} : {username, rating:0, _created:Date.now()};
+  if(usernameChanged && findEmployee(newUsername)){ alert('اسم المستخدم الجديد موجود مسبقاً'); return; }
+  const src = editId ? findEmployee(editId) : null;
+  const e = src ? {...src, username} : {username, rating:0, _created:Date.now()};
   Object.assign(e, {
     name, role:$('emp-role').value, status:$('emp-status').value,
     email:$('emp-email').value.trim(), phone:$('emp-phone').value.trim(), whatsapp:$('emp-whatsapp').value.trim(), jobTitle:$('emp-title').value.trim(),
@@ -290,12 +302,22 @@ async function saveEmployee(){
   if($('emp-custom-perms').checked && username!=='admin'){
     e.perms = Array.from($('emp-perms-grid').querySelectorAll('input:checked')).map(i=>i.value);
   } else { delete e.perms; }
-  // Never let a manager lock themselves out of this screen.
-  if(_currentUser && username===_currentUser.username && !empPerms(e).includes('employees')){ alert('لا يمكنك إزالة صلاحية "إدارة الموظفين" من حسابك'); return; }
+  if(_currentUser && editId===_currentUser.username && !empPerms(e).includes('employees')){ alert('لا يمكنك إزالة صلاحية "إدارة الموظفين" من حسابك'); return; }
   if(pass) await setPassword(e, pass);
   const btn = $('emp-save-btn'); btn.disabled = true;
-  try{ await pushEmployee(e); showToast(editId ? 'تم تحديث بيانات الموظف' : 'تم إضافة الموظف'); }
-  catch(err){ console.warn(err); showToast('تم الحفظ محلياً — تعذّرت المزامنة'); }
+  try{
+    await pushEmployee(e);
+    if(usernameChanged){
+      // Delete old doc and update local list
+      try{ await _db.collection('employees').doc(editId).delete(); }catch(ex){ console.warn('del old emp', ex); }
+      ss(EMP_KEY, getEmployees().filter(x=>x.username!==editId).concat([e]));
+      if(_currentUser && _currentUser.username===editId){
+        _currentUser.username = username;
+        sessionStorage.setItem('shark_user', JSON.stringify(_currentUser));
+      }
+    }
+    showToast(editId ? 'تم تحديث بيانات الموظف' : 'تم إضافة الموظف');
+  }catch(err){ console.warn(err); showToast('تم الحفظ محلياً — تعذّرت المزامنة'); }
   btn.disabled = false;
   closeModal('modal-emp'); refreshCurrentUser(); renderEmployees();
 }
