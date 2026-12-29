@@ -46,8 +46,13 @@
     }),6000).catch(function(){});
   }
 
+  /* روابط Google Drive لا تسمح بالرسم داخل الملف، ورابط lh3 لنفس الصورة يسمح. رابط المجلد ليس صورة */
   function image(src){
-    if(!src) return Promise.resolve(null);
+    if(!src||/drive\.google\.com\/drive\/(u\/\d+\/)?folders\//.test(src)) return Promise.resolve(null);
+    var id=/^https?:\/\/(drive|docs)\.google\.com\//.test(src)&&(src.match(/\/d\/([\w-]{20,})/)||src.match(/[?&]id=([\w-]{20,})/));
+    return id?loadImage('https://lh3.googleusercontent.com/d/'+id[1]+'=w1600').then(function(i){ return i||loadImage(src); }):loadImage(src);
+  }
+  function loadImage(src){
     return withTimeout(new Promise(function(res){
       var img=new Image(); if(!/^data:/.test(src)) img.crossOrigin='anonymous';
       img.onload=function(){ res(img.naturalWidth?img:null); }; img.onerror=function(){ res(null); };
@@ -200,7 +205,7 @@
   async function pdf(offer){
     await Promise.all([lib(),fonts()]);
     var o=await complete(offer), base=pageBase()+'assets/';
-    var gallery=(Array.isArray(o.gallery)?o.gallery:String(o.gallery||'').split('\n')).filter(Boolean).slice(0,6);
+    var gallery=(Array.isArray(o.gallery)?o.gallery:String(o.gallery||'').split('\n')).filter(function(u){ return u&&!/\/folders\//.test(u.slice(0,200)); }).slice(0,6);
     var pics=await Promise.all([image(base+'offer-frame.jpg'),image(base+'offer-contact.jpg'),image(o.coverImg||o.img||gallery.shift()),image(o.planImg),image(base+'Logos/shark-mark-black.png')].concat(gallery.map(image)));
     if(!pics[0]||!pics[1]) throw new Error('تحميل صور التصميم');
     var lat=o.lat||o.latitude, lng=o.lng||o.lon||o.longitude, loc=offerLoc(o), title=String(offerTitle(o));
