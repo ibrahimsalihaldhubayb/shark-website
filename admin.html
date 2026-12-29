@@ -1080,13 +1080,13 @@ async function clearClients(){ if(!confirm('سيتم حذف جميع سجلات 
 // ══════════════════════════════════════════════
 let _activeClient = null;
 function buildWaMsg(client, offer){ let msg = `السلام عليكم ${client.name}،\n\n`; if(offer){ msg += `شكراً لاهتمامك بالعرض: ${offer.ar||offer.name||''} \n`; if(offer.city) msg += ` الموقع: ${offer.city}${offer.district?' — '+offer.district:''}\n`; if(offer.price) msg += ` السعر: ${fmtPrice(offer.price)}\n`; if(offer.area) msg += ` المساحة: ${offer.area} م²\n`; const base=location.origin+location.pathname.replace('admin.html','')+'landing.html'; msg += `
-تفاصيل العرض: ${base}?id=${offer.id}\n`; } else { msg += `شكراً لتواصلك مع شركة شارك العقارية \n`; if(client.interest) msg += `اهتمامك: ${client.interest}\n`; } const _empWa = (typeof _currentUser!=='undefined'&&_currentUser&&typeof findEmployee==='function') ? (findEmployee(_currentUser.username)||{}).whatsapp||'' : ''; const _empWaNum = _empWa.replace(/\D/g,''); msg += `\nيسعدنا خدمتك في أي وقت.`; if(_empWaNum) msg += `\nتواصل معي مباشرة: wa.me/${_empWaNum}`; msg += `\nفريق شارك العقارية`; return msg;
+تفاصيل العرض: ${base}?id=${offer.id}${empLinkParams()}\n`; } else { msg += `شكراً لتواصلك مع شركة شارك العقارية \n`; if(client.interest) msg += `اهتمامك: ${client.interest}\n`; } msg += `\nيسعدنا خدمتك في أي وقت.\n\n${waSignature()}`; return msg;
 }
 function openClientActions(id){ const c=_clientsCache.find(r=>r.id===id); if(!c) return; _activeClient=c; $('act-client-name').textContent='إجراءات: '+c.name; $('act-offer-sel').innerHTML='<option value="">— بدون عرض —</option>'+_offersCache.map(o=>`<option value="${o.id}"${o.id===c.offerId?' selected':''}>${o.ar||o.name||o.id}</option>`).join(''); rebuildWaMsg(); $('modal-actions').classList.add('open');
 }
-function rebuildWaMsg(){ const c=_activeClient; if(!c) return; const offerId=$('act-offer-sel').value; const offer=offerId ? _offersCache.find(o=>o.id===offerId) : null; $('wa-msg').value=buildWaMsg(c, offer||null);
+function rebuildWaMsg(){ const c=_activeClient; if(!c) return; const offerId=$('act-offer-sel').value; const offer=offerId ? _offersCache.find(o=>o.id===offerId) : null; $('wa-msg').value=buildWaMsg(c, offer||null).replace(/&nbsp;/g,' ');
 }
-function openWA(){ const c=_activeClient; if(!c) return; const phone=c.phone.replace(/^0/,'966').replace(/\D/g,''); const msg=encodeURIComponent($('wa-msg').value); window.open(`https://wa.me/${phone}?text=${msg}`,'_blank');
+function openWA(){ const c=_activeClient; if(!c) return; waSendFromMe(c.phone, $('wa-msg').value);
 }
 function generatePDF(){ const c=_activeClient; if(!c) return; const offer=c.offerId ? _offersCache.find(o=>o.id===c.offerId) : null; const coverImg=offer?.coverImg||''; const galleryImgs=(offer?.gallery||'').split('\n').filter(Boolean).slice(0,4); const html=`<div id="print-area" style="display:block;font-family:'Segoe UI',Arial,sans-serif;direction:rtl;color:#111;padding:50px 60px;background:#fff;max-width:900px;margin:0 auto"><div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:40px;padding-bottom:24px;border-bottom:3px solid #c8a96e"><div><div style="font-size:34px;font-weight:900;color:#c8a96e;letter-spacing:2px">SHARK</div><div style="font-size:13px;color:#888;margin-top:4px">شركة شارك العقارية</div><div style="font-size:12px;color:#aaa">sharekre.sa</div></div> <div style="text-align:left;font-size:12px;color:#999"><div>${new Date().toLocaleDateString('ar-SA',{year:'numeric',month:'long',day:'numeric'})}</div></div> </div> <div style="font-size:18px;font-weight:700;margin-bottom:10px">السيد / ${c.name} المحترم</div> <div style="font-size:15px;line-height:1.8;color:#333;margin-bottom:28px">السلام عليكم ورحمة الله وبركاته،<br><strong>شكراً لتواصلك مع شركة شارك العقارية</strong>، نُثمّن اهتمامك واختيارك لنا شريكاً في رحلتك العقارية.${offer?'<br>يسعدنا نقدم لكم تفاصيل العقار الذي أبديتم اهتماماً به:':c.interest?`<br>نودّ إخطاركم بأننا نعمل على تلبية احتياجكم في: <strong>${c.interest}</strong>`:''}</div>${offer?`<div style="background:#f9f7f2;border-radius:12px;padding:24px;margin-bottom:28px;border:1px solid #e8e0cc"><div style="font-size:17px;font-weight:800;color:#c8a96e;margin-bottom:16px">${offer.ar||offer.name||''}</div>${coverImg?`<img src="${coverImg}" style="width:100%;max-height:260px;object-fit:cover;border-radius:8px;margin-bottom:16px">`:''} <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px">${offer.city?`<div><span style="color:#999;font-size:12px">الموقع</span><br><strong>${offer.city}${offer.district?' — '+offer.district:''}</strong></div>`:''} ${offer.price?`<div><span style="color:#999;font-size:12px">السعر</span><br><strong style="color:#c8a96e">${fmtPrice(offer.price)}</strong></div>`:''} ${offer.area?`<div><span style="color:#999;font-size:12px">المساحة</span><br><strong>${offer.area} م²</strong></div>`:''} ${offer.type?`<div><span style="color:#999;font-size:12px">النوع</span><br><strong>${TYPE_LABELS[offer.type]||offer.type}</strong></div>`:''} </div>${offer.desc?`<div style="font-size:13px;color:#555;line-height:1.7;margin-bottom:12px">${offer.desc}</div>`:''} ${(offer.features||[]).length?`<div style="display:flex;flex-wrap:wrap;gap:6px">${(offer.features||[]).map(f=>`<span style="background:#c8a96e22;color:#8b6914;padding:4px 12px;border-radius:20px;font-size:12px;font-weight:600">${f}</span>`).join('')}</div>`:''} ${galleryImgs.length?`<div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:14px">${galleryImgs.map(src=>`<img src="${src}" style="width:100%;height:120px;object-fit:cover;border-radius:6px">`).join('')}</div>`:''} </div>`:''} <div style="font-size:14px;line-height:1.9;color:#444;margin-bottom:32px">نحن في شركة شارك العقارية على أتم الاستعداد لتزويدكم بأي معلومات إضافية.<br>ونتطلع إلى شراكة ناجحة ومثمرة معكم.</div> <div style="font-weight:700;font-size:15px;margin-bottom:4px">مع أطيب التحيات</div> <div style="color:#c8a96e;font-weight:800;font-size:16px">فريق شارك العقارية</div> <div style="margin-top:40px;padding-top:16px;border-top:1px solid #e8e0cc;display:flex;justify-content:space-between;font-size:11px;color:#bbb"><span>شارك العقارية — sharekre.sa</span><span>هذه الوثيقة سرية وصادرة لـ ${c.name}</span> </div> </div>`; $('print-area').innerHTML=html; $('print-area').style.display='block'; setTimeout(()=>{ window.print(); $('print-area').style.display='none'; },200);
 } // ══════════════════════════════════════════════
@@ -1231,13 +1231,13 @@ async function saveDeal(){
 async function deleteDeal(id){ if(!confirm('حذف هذه الصفقة؟')) return; let deals=(gs('shark_deals')||[]).filter(d=>d.id!==id); ss('shark_deals',deals); if(_db){ try{ await _db.collection('deals').doc(id).delete(); }catch(e){} } renderDeals(); showToast('تم الحذف'); }
 async function collectCommission(id){ let deals=gs('shark_deals')||[]; const d=deals.find(x=>x.id===id); if(!d) return; d.commissionStatus='full'; d.collectedAmount=d.commission; ss('shark_deals',deals); if(_db){ try{ await _db.collection('deals').doc(id).update({commissionStatus:'full',collectedAmount:d.commission}); }catch(e){} } renderDeals(); showToast('تم تسجيل التحصيل'); }
 
-function openOfferShare(id){ _shareOfferId=id; const o=_offersCache.find(x=>x.id===id); if(!o) return; const base=location.origin+location.pathname.replace('admin.html','')+'landing.html'; const url=base+'?id='+id; const msg=`السلام عليكم،\n\nنقدم لكم عرضاً عقارياً مميزاً:
+function openOfferShare(id){ _shareOfferId=id; const o=_offersCache.find(x=>x.id===id); if(!o) return; const base=location.origin+location.pathname.replace('admin.html','')+'landing.html'; const url=base+'?id='+id+empLinkParams(); const msg=`السلام عليكم،\n\nنقدم لكم عرضاً عقارياً مميزاً:
 ${o.ar||o.name||''}
 ${o.city||''}${o.district?' — '+o.district:''}
 ${o.price?fmtPrice(o.price):'السعر عند التواصل'}\n${o.area?' المساحة: '+o.area+' م²\n':''}
-تفاصيل العرض: ${url}\n\nفريق شارك العقارية`; $('share-msg').value=msg; $('share-phone').value=''; $('modal-share').classList.add('open');
+تفاصيل العرض: ${url}\n\n${waSignature()}`; $('share-msg').value=msg.replace(/&nbsp;/g,' '); $('share-phone').value=''; $('modal-share').classList.add('open');
 }
-function sendOfferShare(){ const phone=$('share-phone').value.replace(/^0/,'966').replace(/\D/g,''); if(!phone){ alert('أدخل رقم الجوال'); return; } const msg=encodeURIComponent($('share-msg').value); window.open(`https://wa.me/${phone}?text=${msg}`,'_blank'); closeModal('modal-share');
+function sendOfferShare(){ const phone=$('share-phone').value.trim(); if(!phone){ alert('أدخل رقم الجوال'); return; } if(waSendFromMe(phone, $('share-msg').value)) closeModal('modal-share');
 }
 // Direct offer PDF
 function quickShareOffer(id){ var o=_offersCache.find(x=>x.id===id); if(!o) return;
@@ -1247,8 +1247,9 @@ function quickShareOffer(id){ var o=_offersCache.find(x=>x.id===id); if(!o) retu
     +(o.city?'📍 '+o.city+(o.district?' — '+o.district:'')+'\n':'')
     +(o.price?'💰 '+Number(o.price).toLocaleString('ar-SA')+' ريال\n':'')
     +(o.area?'📐 '+o.area+' م²\n':'')
-    +'\n🔗 '+url;
-  window.open('https://wa.me/?text='+encodeURIComponent(msg),'_blank');
+    +'\n🔗 '+url+empLinkParams()
+    +'\n\n'+waSignature();
+  waSendFromMe('', msg);
 }
 function openOfferAd(id){
   var o=_offersCache.find(x=>x.id===id); if(!o) return;
@@ -1582,7 +1583,7 @@ function quickShareOfferToClient(offerId, clientId){
   if(!phone){ showToast('لا يوجد رقم هاتف للعميل'); return; }
   if(phone.startsWith('05')) phone='966'+phone.slice(1);
   var msg=buildWaMsg(client, offer);
-  window.open('https://wa.me/'+phone+'?text='+encodeURIComponent(msg),'_blank');
+  waSendFromMe(phone, msg);
 }
 function renderRequests(){
   var reqs=getRequests();
@@ -1749,13 +1750,13 @@ async function deletePromo(id){ if(!confirm('هل تريد حذف هذا الإ�
 // ══════════════════════════════════════════════
 function populatePromoWAOffers(){ var sel=$('pwa-offer-sel'); if(!sel) return; sel.innerHTML='<option value="">— اختر عرضاً —</option>'+_offersCache.map(o=>`<option value="${o.id}">${o.ar||o.name||o.id}</option>`).join('');
 }
-function buildPromoWAMsg(){ var id=$('pwa-offer-sel').value; if(!id){ $('pwa-msg').value=''; return; } var o=_offersCache.find(x=>x.id===id); if(!o) return; var base=location.origin+location.pathname.replace('admin.html','')+'landing.html'; var url=base+'?id='+id; var msg=`السلام عليكم،\n\nنقدم لكم عرضاً عقارياً مميزاً من شارك العقارية:
+function buildPromoWAMsg(){ var id=$('pwa-offer-sel').value; if(!id){ $('pwa-msg').value=''; return; } var o=_offersCache.find(x=>x.id===id); if(!o) return; var base=location.origin+location.pathname.replace('admin.html','')+'landing.html'; var url=base+'?id='+id+empLinkParams(); var msg=`السلام عليكم،\n\nنقدم لكم عرضاً عقارياً مميزاً من شارك العقارية:
 ${o.ar||o.name||''}
 ${o.city||''}${o.district?' — '+o.district:''}
 ${o.price?fmtPrice(o.price):'السعر عند التواصل'}\n${o.area?' المساحة: '+o.area+' م²\n':''}
-تفاصيل العرض: ${url}\n\nللاستفسار تواصل معنا.\nفريق شارك العقارية`; $('pwa-msg').value=msg; var nums=($('pwa-numbers').value||'').split('\n').map(s=>s.trim()).filter(Boolean); $('pwa-count').textContent=nums.length?`سيتم الإرسال إلى ${nums.length} رقم`:'';
+تفاصيل العرض: ${url}\n\nللاستفسار تواصل معي على هذا الرقم.\n${waSignature()}`; $('pwa-msg').value=msg.replace(/&nbsp;/g,' '); var nums=($('pwa-numbers').value||'').split('\n').map(s=>s.trim()).filter(Boolean); $('pwa-count').textContent=nums.length?`سيتم الإرسال إلى ${nums.length} رقم`:'';
 }
-function sendPromoWA(){ var msg=$('pwa-msg').value.trim(); if(!msg){ alert('أدخل نص الرسالة أولاً'); return; } var nums=($('pwa-numbers').value||'').split('\n').map(s=>s.trim()).filter(Boolean); if(!nums.length){ alert('أدخل أرقام الجوال'); return; } if(!confirm(`سيتم فتح ${nums.length} نافذة واتساب. هل تريد المتابعة؟`)) return; var i=0; var iv=setInterval(function(){ if(i>=nums.length){ clearInterval(iv); showToast('تم إرسال جميع الرسائل '); return; } var phone=nums[i].replace(/^0/,'966').replace(/\D/g,''); window.open('https://wa.me/'+phone+'?text='+encodeURIComponent(msg),'_blank'); i++; },1000);
+function sendPromoWA(){ var msg=$('pwa-msg').value.trim(); if(!msg){ alert('أدخل نص الرسالة أولاً'); return; } var nums=($('pwa-numbers').value||'').split('\n').map(s=>s.trim()).filter(Boolean); if(!nums.length){ alert('أدخل أرقام الجوال'); return; } if(!requireLinkedWhatsapp()) return; if(!confirm(`سيتم فتح ${nums.length} نافذة واتساب. هل تريد المتابعة؟`)) return; var i=0; var iv=setInterval(function(){ if(i>=nums.length){ clearInterval(iv); showToast('تم إرسال جميع الرسائل '); return; } var phone=normPhone(nums[i]); window.open('https://wa.me/'+phone+'?text='+encodeURIComponent(msg),'_blank'); i++; },1000);
 } // ══════════════════════════════════════════════
 // EXCEL EXPORT
 // ══════════════════════════════════════════════

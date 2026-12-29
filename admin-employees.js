@@ -157,6 +157,7 @@ async function syncEmployees(manual){
     if(manual) showToast('تمت مزامنة الموظفين');
   }catch(err){ console.warn('employees sync', err); if(manual) showToast('تعذّرت المزامنة — عرض البيانات المحلية'); }
   refreshCurrentUser(ok);
+  if(ok) remindWhatsappLink();
   if(_currentUser) renderEmployees();
 }
 
@@ -228,7 +229,7 @@ function renderEmployees(){
     const stars = [0,1,2,3,4].map(i=>`<span style="color:${i<rating?'#f59e0b':'#d1d5db'}">★</span>`).join('');
     const canDel = e.username!==me && e.username!=='admin';
     return `<tr>
-      <td><div class="emp-cell"><span class="emp-avatar">${h(empInitial(e))}</span><div><div class="en">${h(empName(e))}</div><div class="eu">@${h(e.username)}${e.jobTitle?' · '+h(e.jobTitle):''}</div></div></div></td>
+      <td><div class="emp-cell"><span class="emp-avatar">${h(empInitial(e))}</span><div><div class="en">${h(empName(e))}</div><div class="eu">@${h(e.username)}${e.jobTitle?' · '+h(e.jobTitle):''}</div><div class="eu" style="color:${normPhone(e.whatsapp)?'#16a34a':'#9ca3af'}">${normPhone(e.whatsapp)?'واتساب مربوط ✓':'واتساب غير مربوط'}</div></div></div></td>
       <td><span class="badge badge-gold">${h(e.role||'موظف')}</span></td>
       <td><span class="emp-status ${st}">${st==='active'?'نشط':'موقوف'}</span></td>
       <td style="font-size:12px;color:var(--sub)">${perms.length}/${ALL_PERMS.length}${Array.isArray(e.perms)&&e.username!=='admin'?' · مخصصة':''}</td>
@@ -358,6 +359,7 @@ function renderEmployeeProfile(){
       ['الآيبان', e.iban, true],['الأوسمة', (e.rating||0)+' ★']];
     pane = `<div class="emp-info">${fields.map(([l,v,ltr])=>`<div><small>${l}</small><b ${ltr?'dir="ltr"':''}>${v?h(v):'—'}</b></div>`).join('')}</div>
       ${e.notes?`<div style="margin-top:12px;background:var(--bg);border-radius:10px;padding:12px;font-size:13px"><small style="color:var(--sub)">ملاحظات</small><div>${h(e.notes)}</div></div>`:''}
+      ${isMe?waLinkCard(e):''}
       ${isMe?`<div class="settings-card" style="max-width:none;margin:16px 0 0"><h4>تغيير كلمة المرور</h4><div class="form-2col"><div class="form-row"><label>الحالية</label><input id="pf-old" type="password"></div><div class="form-row"><label>الجديدة</label><input id="pf-new" type="password"></div></div><button class="btn-primary" onclick="changeMyPassFromProfile()">حفظ</button> <span id="pf-msg" style="font-size:13px;margin-right:8px"></span></div>`:''}`;
   } else if(_profileTab==='perms'){
     const perms = empPerms(e);
@@ -442,4 +444,75 @@ function awardEmployee(displayName){
   const e = getEmployees().find(x=>empName(x)===displayName); if(!e) return;
   e.rating = (e.rating||0)+1;
   pushEmployee(e).catch(err=>console.warn('award sync', err));
+}
+
+// ══════════════════════════════════════════════
+// WHATSAPP: each employee links their own number; every message to a client
+// opens in that employee's WhatsApp, signed with their name, and the links
+// inside point the client's replies back to the same number.
+// ══════════════════════════════════════════════
+function normPhone(p){
+  var d = String(p||'').replace(/\D/g,'');
+  if(d.indexOf('00')===0) d = d.slice(2);
+  if(/^05\d{8}$/.test(d)) d = '966'+d.slice(1);
+  else if(/^5\d{8}$/.test(d)) d = '966'+d;
+  return /^\d{9,15}$/.test(d) ? d : '';
+}
+function myEmp(){ return _currentUser ? findEmployee(_currentUser.username) : null; }
+function myWhatsapp(){ return normPhone((myEmp()||{}).whatsapp); }
+// Appended to links sent to clients so the landing page contacts (and credits) this employee.
+function empLinkParams(){
+  var wa = myWhatsapp(); if(!wa) return '';
+  return '&wa='+wa+'&emp='+encodeURIComponent(empName(myEmp()));
+}
+function waSignature(){
+  var e = myEmp(); if(!e) return 'فريق شارك العقارية';
+  return empName(e)+(e.jobTitle?' — '+e.jobTitle:'')+'\nشارك العقارية';
+}
+// Opens WhatsApp on this device with the message ready; it is sent from the employee's own account.
+function requireLinkedWhatsapp(){
+  if(myWhatsapp()) return true;
+  if(confirm('اربط رقم الواتساب الخاص بك أولاً حتى تُرسل الرسائل من رقمك.\nفتح ملفك الآن؟')) openMyProfile();
+  return false;
+}
+function waSendFromMe(phone, msg){
+  if(!requireLinkedWhatsapp()) return false;
+  var to = phone ? normPhone(phone) : '';
+  if(phone && !to){ showToast('رقم العميل غير صحيح'); return false; }
+  window.open('https://wa.me/'+to+'?text='+encodeURIComponent(String(msg).replace(/&nbsp;/g,' ')), '_blank');
+  return true;
+}
+
+function waLinkCard(e){
+  var wa = normPhone(e.whatsapp);
+  return `<div class="settings-card" style="max-width:none;margin:16px 0 0;border-color:${wa?'#86efac':'#fcd34d'}">
+    <h4>ربط رقم الواتساب ${wa?'<span style="color:#16a34a;font-size:12px">● مربوط</span>':'<span style="color:#b45309;font-size:12px">● غير مربوط</span>'}</h4>
+    <p style="font-size:12px;color:var(--sub);margin:0 0 10px">كل رسالة ترسلها لعميل من المساحة تنفتح في واتساب على جهازك وتُرسل من رقمك، وروابط العروض فيها توجّه ردود العميل إليك. افتح المساحة من الجوال نفسه الذي عليه واتساب هذا الرقم.</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><input id="pf-wa" type="tel" dir="ltr" placeholder="05xxxxxxxx" value="${h(e.whatsapp||'')}" style="flex:1;min-width:160px;padding:10px 12px;border:1px solid var(--border2);border-radius:9px;font-family:inherit">
+    <button class="btn-primary" onclick="linkMyWhatsapp()">${wa?'تحديث الرقم':'ربط الرقم'}</button>
+    ${wa?`<button class="btn-outline" onclick="testMyWhatsapp()">اختبار</button><button class="btn-outline" style="color:#ef4444;border-color:#fca5a5" onclick="unlinkMyWhatsapp()">فك الربط</button>`:''}</div>
+    ${wa&&e.waLinkedAt?`<div style="font-size:11px;color:var(--sub);margin-top:8px">مربوط منذ ${h(new Date(e.waLinkedAt).toLocaleDateString('ar-SA'))} · <bdi dir="ltr">+${wa}</bdi></div>`:''}
+  </div>`;
+}
+async function saveMyWhatsapp(value){
+  var e = myEmp(); if(!e) return;
+  e.whatsapp = value; e.waLinkedAt = value ? Date.now() : 0; e._ts = Date.now();
+  try{ await pushEmployee(e); }catch(err){ showToast('تم الحفظ محلياً — تعذّرت المزامنة'); }
+  renderEmployeeProfile(); renderEmployees();
+}
+async function linkMyWhatsapp(){
+  var wa = normPhone($('pf-wa').value);
+  if(!wa){ showToast('أدخل رقم واتساب صحيح، مثل 05xxxxxxxx'); return; }
+  await saveMyWhatsapp(wa); showToast('تم ربط رقم الواتساب');
+}
+async function unlinkMyWhatsapp(){ if(confirm('فك ربط رقم الواتساب؟')){ await saveMyWhatsapp(''); showToast('تم فك الربط'); } }
+// Opens a chat with the linked number itself: if WhatsApp shows "you", this device is on that number.
+function testMyWhatsapp(){
+  var wa = myWhatsapp(); if(!wa) return;
+  window.open('https://wa.me/'+wa+'?text='+encodeURIComponent('تجربة ربط مساحة شارك ✓'), '_blank');
+}
+function remindWhatsappLink(){
+  if(myWhatsapp() || sessionStorage.getItem('shark_wa_reminded')) return;
+  sessionStorage.setItem('shark_wa_reminded','1');
+  setTimeout(function(){ showToast('اربط رقم الواتساب من ملفك (اضغط على اسمك بالأعلى) لترسل العروض من رقمك', 7000); }, 1500);
 }
