@@ -125,6 +125,13 @@ body{background:var(--dark);color:var(--text)}
 .filter-bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:24px}
 .f-btn{padding:7px 16px;border-radius:18px;border:1px solid var(--border);background:transparent;color:var(--sub);font-size:13px;font-weight:600;cursor:pointer;font-family:'Cairo',sans-serif;transition:.2s}
 .f-btn.active,.f-btn:hover{border-color:var(--gold);color:var(--gold);background:rgba(200,169,110,.07)}
+.fd-btn{display:inline-flex;align-items:center;gap:5px;font-size:12px;padding:5px 13px}
+.fd-btn.active[onclick*="sell"]{border-color:#4ade80;color:#4ade80;background:rgba(74,222,128,.08)}
+.fd-btn.active[onclick*="rent"]{border-color:#818cf8;color:#818cf8;background:rgba(129,140,248,.08)}
+.fd-btn.active[onclick*="invest"]{border-color:var(--gold);color:var(--gold);background:rgba(200,169,110,.07)}
+.fd-btn[onclick*="sell"]:hover{border-color:#4ade80;color:#4ade80}
+.fd-btn[onclick*="rent"]:hover{border-color:#818cf8;color:#818cf8}
+.fd-btn[onclick*="invest"]:hover{border-color:var(--gold);color:var(--gold)}
 .offers-grid{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:12px;-webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:var(--gold) transparent}
 .offers-grid::-webkit-scrollbar{height:4px}
 .offers-grid::-webkit-scrollbar-track{background:transparent}
@@ -484,9 +491,16 @@ body{background:var(--dark);color:var(--text)}
       <button class="f-btn active" onclick="filterOffers('all',this)">الكل</button>
       <button class="f-btn" onclick="filterOffers('warehouses',this)">مستودعات</button>
       <button class="f-btn" onclick="filterOffers('villa',this)">فلل</button>
-      <button class="f-btn" onclick="filterOffers('lands',this)">أراضي</button>
+      <button class="f-btn" onclick="filterOffers('land',this)">أراضي</button>
       <button class="f-btn" onclick="filterOffers('commercial',this)">تجاري</button>
-      <button class="f-btn" onclick="filterOffers('apartments',this)">شقق</button>
+      <button class="f-btn" onclick="filterOffers('apartment',this)">شقق</button>
+      <button class="f-btn" onclick="filterOffers('rest',this)">استراحات</button>
+    </div>
+    <div class="filter-bar" id="deal-bar" style="margin-top:-12px">
+      <button class="f-btn fd-btn active" onclick="filterDeal('all',this)"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><path d="M8 12h8M12 8v8"/></svg>الكل</button>
+      <button class="f-btn fd-btn" onclick="filterDeal('sell',this)"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5" fill="currentColor"/></svg>للبيع</button>
+      <button class="f-btn fd-btn" onclick="filterDeal('rent',this)"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>للإيجار</button>
+      <button class="f-btn fd-btn" onclick="filterDeal('invest',this)"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>للاستثمار</button>
     </div>
     <div class="offers-grid" id="offers-grid"></div>
   </div>
@@ -859,26 +873,39 @@ body{background:var(--dark);color:var(--text)}
         .then(function(snap){
           _offers=snap.docs.map(function(d){return d.data();});
           if(!_offers.length) _offers=gs('shark_offers')||[];
-          renderOffers('all');
+          renderOffers();
         })
         .catch(function(){
           _offers=gs('shark_offers')||[];
-          renderOffers('all');
+          renderOffers();
         });
     } else {
       _offers=gs('shark_offers')||[];
-      renderOffers('all');
+      renderOffers();
     }
   }
+  var _activeType='all', _activeDeal='all';
   window.filterOffers=function(type,btn){
-    document.querySelectorAll('.f-btn').forEach(function(b){b.classList.remove('active');});
+    _activeType=type;
+    document.querySelectorAll('#filter-bar .f-btn').forEach(function(b){b.classList.remove('active');});
     btn.classList.add('active');
-    renderOffers(type);
+    renderOffers();
   };
-  function renderOffers(type){
+  window.filterDeal=function(deal,btn){
+    _activeDeal=deal;
+    document.querySelectorAll('#deal-bar .fd-btn').forEach(function(b){b.classList.remove('active');});
+    btn.classList.add('active');
+    renderOffers();
+  };
+  function renderOffers(){
+    var type=_activeType, deal=_activeDeal;
     var g=document.getElementById('offers-grid');
-    var list=type==='all'?_offers:_offers.filter(function(o){return o.type===type;});
-    if(!list.length){g.innerHTML='<div class="o-empty">لا توجد عروض '+(type==='all'?'بعد':'في هذه الفئة')+'</div>';return;}
+    var list=_offers.filter(function(o){
+      var typeOk=type==='all'||(o.type===type)||(type==='lands'&&o.type==='land')||(type==='apartments'&&o.type==='apartment');
+      var dealOk=deal==='all'||o.deal===deal||(!o.deal&&deal==='sell');
+      return typeOk&&dealOk;
+    });
+    if(!list.length){g.innerHTML='<div class="o-empty">لا توجد عروض في هذا التصنيف</div>';return;}
     g.innerHTML=list.map(function(o){
       var DL={sell:'للبيع',rent:'للإيجار',invest:'للاستثمار'};
       var dealBadge=o.deal?'<span class="o-deal-badge '+esc(o.deal)+'">'+(DL[o.deal]||o.deal)+'</span>':'';
